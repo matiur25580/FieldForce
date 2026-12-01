@@ -1,4 +1,5 @@
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import express from "express";
 import helmet from "helmet";
 import {env} from "./config/env.js";
@@ -10,6 +11,7 @@ export const app=express();
 app.disable("x-powered-by");
 app.use(helmet());
 app.use(cors({origin:env.CLIENT_ORIGIN,credentials:true,methods:["GET","POST","PATCH","OPTIONS"],allowedHeaders:["Content-Type","Authorization","X-Request-Id"]}));
+app.use(cookieParser());
 app.use(express.json({limit:"1mb"}));
 app.get("/api/v1",(_req,res)=>res.json({name:"FieldForce API",version:"v1",status:"operational"}));
 app.use("/api/v1/health",healthRouter);
