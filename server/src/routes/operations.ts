@@ -8,7 +8,7 @@ import {AuditEvent} from "../models/AuditEvent.js";
 
 const router=Router();
 router.use(authenticate);
-const oid=z.string().regex(/^[a-f\\d]{24}$/i);
+const oid=z.string().regex(/^[a-f\d]{24}$/i);
 const id=(value:string)=>new mongoose.Types.ObjectId(value);
 const Customer=mongoose.models.FF_Customer||mongoose.model("FF_Customer",new Schema({organizationId:{type:Schema.Types.ObjectId,required:true,index:true},name:{type:String,required:true,trim:true,maxlength:120},email:{type:String,trim:true,lowercase:true,default:null},phone:{type:String,trim:true,default:null},status:{type:String,enum:["active","inactive"],default:"active"}},{timestamps:true}));
 const Site=mongoose.models.FF_ServiceSite||mongoose.model("FF_ServiceSite",new Schema({organizationId:{type:Schema.Types.ObjectId,required:true,index:true},customerId:{type:Schema.Types.ObjectId,required:true},name:{type:String,required:true,trim:true,maxlength:120},address:{type:String,required:true,trim:true,maxlength:300},postalCode:{type:String,trim:true,maxlength:16},timezone:{type:String,default:"UTC"},status:{type:String,enum:["active","inactive"],default:"active"}},{timestamps:true}));
