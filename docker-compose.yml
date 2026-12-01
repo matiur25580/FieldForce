@@ -16,14 +16,22 @@ services:
       context: .
       dockerfile: Dockerfile.server
     environment:
-      NODE_ENV: development
+      NODE_ENV: production
       PORT: 4100
-      CLIENT_ORIGIN: http://localhost:5174
+      CLIENT_ORIGIN: http://localhost:8080
       MONGODB_URI: mongodb://mongo:27017/fieldforce
     ports:
       - "4100:4100"
     depends_on:
       mongo:
         condition: service_healthy
+  client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
 volumes:
   fieldforce-mongo:
