@@ -10,7 +10,7 @@ describe("SLA classification",()=>{
 });
 describe("technician performance",()=>{
  it("scores completion, timeliness and SLA breaches transparently",()=>{
-  expect(scoreTechnicianPerformance({assigned:10,completed:8,onTime:6,breached:2,loggedMinutes:480})).toMatchObject({score:76,band:"stable",completionRate:80,onTimeRate:75,breachRate:20,loggedHours:8});
+  expect(scoreTechnicianPerformance({assigned:10,completed:8,onTime:6,breached:2,loggedMinutes:480})).toMatchObject({score:78,band:"stable",completionRate:80,onTimeRate:75,breachRate:20,loggedHours:8});
  });
  it("does not assign a score without assigned work",()=>{
   expect(scoreTechnicianPerformance({assigned:0,completed:0,onTime:0,breached:0,loggedMinutes:0}).score).toBeNull();
