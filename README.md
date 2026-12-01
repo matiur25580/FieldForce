@@ -35,3 +35,4 @@ npm run typecheck · npm test · npm run build
 
 ## Scope and limitations
 The authenticated workforce and territory screens read actual records from the connected MongoDB organization. No GPS tracking, technician live telemetry, customer PII, dispatch engine, work-order workflow or automated SLA calculation is implemented in M2. The project is not certified or claimed production-ready; see docs/security.md for remaining hardening. No deployment is performed by this workflow.
+\n\n## M3/M4 operations API\nThe authenticated `/api/v1/operations` API supports customer/site management, service request intake and triage, work-order scheduling and dispatch, technician assignment, SLA tracking, time/material logs, equipment assignment, approval records, evidence references and operational analytics. Tenant scope is derived from the access token. Evidence uploads and external messaging are intentionally out of scope.\n
