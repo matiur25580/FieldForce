@@ -1,11 +1,24 @@
-# Security baseline
+# Security controls and operational boundaries
 
-- Helmet provides baseline HTTP security headers.
-- CORS is restricted to the configured client origin.
-- JSON request bodies are limited to 1 MB.
-- Environment configuration is validated at startup; secrets are not committed.
-- MongoDB connection failures prevent API startup.
-- Unexpected API errors return generic messages; diagnostic details remain server-side.
+## Identity and sessions
+- Passwords are hashed with Node.js scrypt using a per-password random salt; plaintext passwords are never persisted.
+- Access tokens are HMAC-SHA256 signed, expire after 15 minutes and are verified on every protected request.
+- Refresh tokens are cryptographically random, stored only as SHA-256 digests, rotated atomically and delivered in an HttpOnly, SameSite=Lax cookie scoped to the auth API. Logout revokes the active refresh session.
+- Authentication endpoints have an in-process rate limit. Production must use a shared rate-limit store across multiple API instances.
+- Set a unique AUTH_TOKEN_SECRET (at least 32 characters) in every non-development environment. Startup rejects the development placeholder in production.
+- The first organization creator receives the owner role. Login currently selects the first active organization membership; organization switching/invitations are future work.
 
-## Before production
-Implement authenticated identity, tenant-scoped authorization, RBAC, request rate limits, redacted structured logs, request correlation, secret rotation, TLS, backup/restore validation, security tests and incident response. Workforce location and customer data are sensitive: define purpose limitation, consent/notice, retention, access controls and audit requirements before adding location tracking. M1 is a foundation, not a production dispatch system or legal compliance certification.
+## Tenant isolation and authorization
+- Tenant context comes exclusively from a signed access-token claim; request body, query and route organization IDs are never trusted.
+- Every authenticated request revalidates active user, organization and membership records.
+- Technician and territory queries, updates and unique indexes are scoped by organizationId.
+- Owner, admin and workforce_manager can create/update workforce and territory records. Other authenticated roles have read access only to these registries.
+- Audit events are append-only at the API boundary for identity and workforce mutations.
+
+## Data handling
+- Helmet, explicit CORS origin, 1 MB JSON body limit, schema validation and generic centralized error responses are enabled.
+- No GPS tracking, location history, customer PII or technician live telemetry is collected in M2. Postal codes are manually configured territory metadata.
+- Do not place real personal or customer data into demo/test environments without appropriate notices, retention rules, access controls and data processing review.
+
+## Remaining production hardening
+M2 is a portfolio-grade implementation baseline, not a certification or claim of production readiness. Before real deployment: use a managed secrets vault and key rotation, HTTPS, secure cookie domain/SameSite review, distributed rate limiting, monitoring and redacted logs, account recovery/email verification, invitations and multi-org selection, MFA/SSO, refresh-token reuse detection/session management, transaction-capable MongoDB deployment for registration consistency, backup/restore drills, security review and incident response. Consider CSRF protections if cookie-authenticated state-changing endpoints are added.
