@@ -2,27 +2,36 @@
 
 **Enterprise Field Workforce & Service Operations Management Platform**
 
-FieldForce coordinates distributed technicians, customer service requests, work orders, scheduling, dispatch, service territories, equipment usage, customer approvals and SLA performance for field-service organizations.
+FieldForce is designed to coordinate field technicians, service territories, customer requests, work orders, scheduling, dispatch and service performance for distributed service organizations.
 
-## M1 — Enterprise foundation
+## Delivered milestones
+
+### M1 — Enterprise foundation
 - npm workspaces TypeScript monorepo with React 19/Vite client and Express + TypeScript API.
 - MongoDB/Mongoose lifecycle and Zod environment validation.
-- Helmet, restricted CORS, bounded JSON parsing, generic centralized API errors and versioned health endpoint.
-- Responsive operations dashboard preview for work orders, technician coverage, SLA attention and activity, using illustrative sample data.
-- Node 22 GitHub Actions CI, Dockerfiles, MongoDB Docker Compose and engineering documentation.
+- Helmet, restricted CORS, bounded JSON parsing, generic centralized errors and versioned health endpoint.
+- Responsive field operations workspace, CI and Docker Compose.
+
+### M2 — Identity and workforce registry
+- Organization registration and login with scrypt password hashing.
+- 15-minute HMAC-SHA256 access tokens and rotating 30-day refresh sessions stored as hashed digests in HttpOnly cookies.
+- Organization memberships and server-side RBAC: owner, admin, dispatcher, workforce_manager, supervisor, technician and viewer.
+- Per-request validation of active user, organization and membership.
+- Tenant-scoped technician and service-territory registries, search, pagination, lifecycle status, skill metadata and territory assignment.
+- Compound tenant-scoped unique indexes and append-only identity/workforce audit events.
+- Authenticated React workspace for creating and reviewing technicians and territories.
 
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
-1. Copy `.env.example` to `.env`.
-2. Start MongoDB locally or run `docker compose up -d mongo`.
-3. Run `npm install` and `npm run dev`.
+1. Copy .env.example to .env.
+2. Set AUTH_TOKEN_SECRET to a unique random secret of at least 32 characters before production.
+3. Start MongoDB locally or run docker compose up -d mongo.
+4. Run npm install and npm run dev.
 
 Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
 
 ## Validation
-`npm run typecheck` · `npm test` · `npm run build`
+npm run typecheck · npm test · npm run build
 
-## Scope boundaries
-M1 is a foundation, not a live dispatch platform. Work orders, technician counts, SLA indicators, customer names and territory metrics are illustrative. Authentication, tenant-scoped workforce records, customer/site management, scheduling, dispatch, mobile technician workflows, location tracking, messaging and SLA automation are future milestones. Location and customer privacy controls must be designed before collecting real data. No deployment is included.
-
-See `docs/architecture.md`, `docs/security.md` and `docs/roadmap.md`.
+## Scope and limitations
+The authenticated workforce and territory screens read actual records from the connected MongoDB organization. No GPS tracking, technician live telemetry, customer PII, dispatch engine, work-order workflow or automated SLA calculation is implemented in M2. The project is not certified or claimed production-ready; see docs/security.md for remaining hardening. No deployment is performed by this workflow.
