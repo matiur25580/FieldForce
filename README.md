@@ -4,16 +4,25 @@
 
 FieldForce coordinates distributed technicians, customer service requests, work orders, scheduling, dispatch, service territories, equipment usage, customer approvals and SLA performance for field-service organizations.
 
-This repository is being established with an enterprise TypeScript MERN foundation. Product capabilities will be delivered incrementally and documented by milestone. No live dispatch, GPS tracking, customer messaging or SLA automation is claimed by the initial foundation.
-
-## Planned milestones
-- M1 — Enterprise foundation and engineering workflow.
-- M2 — Organization identity, tenant isolation and workforce/service territory registry.
-- M3 — Customer requests, scheduling, dispatch and work orders.
-- M4 — Technician execution, parts/equipment, customer approvals and SLA intelligence.
+## M1 — Enterprise foundation
+- npm workspaces TypeScript monorepo with React 19/Vite client and Express + TypeScript API.
+- MongoDB/Mongoose lifecycle and Zod environment validation.
+- Helmet, restricted CORS, bounded JSON parsing, generic centralized API errors and versioned health endpoint.
+- Responsive operations dashboard preview for work orders, technician coverage, SLA attention and activity, using illustrative sample data.
+- Node 22 GitHub Actions CI, Dockerfiles, MongoDB Docker Compose and engineering documentation.
 
 ## Local development
-Node.js 22+, npm and MongoDB 7+ are required. See the completed M1 setup instructions and `.env.example`.
+Requirements: Node.js 22+, npm and MongoDB 7+.
+1. Copy `.env.example` to `.env`.
+2. Start MongoDB locally or run `docker compose up -d mongo`.
+3. Run `npm install` and `npm run dev`.
 
-## Scope note
-FieldForce does not provide employment, safety or regulatory advice. Location and workforce privacy controls must be designed and validated before introducing technician tracking.
+Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
+
+## Validation
+`npm run typecheck` · `npm test` · `npm run build`
+
+## Scope boundaries
+M1 is a foundation, not a live dispatch platform. Work orders, technician counts, SLA indicators, customer names and territory metrics are illustrative. Authentication, tenant-scoped workforce records, customer/site management, scheduling, dispatch, mobile technician workflows, location tracking, messaging and SLA automation are future milestones. Location and customer privacy controls must be designed before collecting real data. No deployment is included.
+
+See `docs/architecture.md`, `docs/security.md` and `docs/roadmap.md`.
