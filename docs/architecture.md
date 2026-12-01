@@ -27,3 +27,4 @@ The organization identifier used by domain queries is derived only from the veri
 4. M4: Field execution, time/materials, equipment, customer approvals and SLA reporting.
 
 The workspace dashboard now reads live technician and territory records after authentication. Work order/SLA values from the original M1 preview are not presented as live data. No GPS tracking or customer location history is implemented.
+\n\n## M3 dispatch and M4 execution\n- routes/operations.ts exposes organization-scoped customers, service sites, requests, work orders, dispatch board, execution logs, equipment, approvals, evidence references and aggregate analytics.\n- Work orders carry scheduled windows, technician assignments, lifecycle timestamps and SLA due/breach timestamps.\n- Customer evidence is stored as a safe external reference only; this milestone does not implement file upload or customer messaging.\n
