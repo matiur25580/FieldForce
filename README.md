@@ -21,6 +21,16 @@ FieldForce is designed to coordinate field technicians, service territories, cus
 - Compound tenant-scoped unique indexes and append-only identity/workforce audit events.
 - Authenticated React workspace for creating and reviewing technicians and territories.
 
+### M5 — SLA escalation management
+- Detect overdue, non-terminal work orders and create reasoned escalation records.
+- Priority-derived escalation levels (supervisor/manager/leadership), acknowledgement and resolution lifecycle.
+- Append-only escalation events and audit records, tenant-scoped queries and duplicate-active-escalation prevention.
+
+### M6 — Technician performance intelligence
+- Technician-level assigned/completed work, on-time completion, SLA breach rate and recorded execution hours.
+- Explainable deterministic performance score with component rates and no-data handling.
+- Metrics are calculated from recorded work-order assignments and time entries; no GPS or live telemetry is collected.
+
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
 1. Copy .env.example to .env.

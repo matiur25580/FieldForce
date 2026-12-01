@@ -5,4 +5,4 @@
 - **M3 — Customer requests and dispatch:** customer/site registry, work orders, scheduling, dispatch board, assignments and SLA clocks.
 - **M4 — Field execution and intelligence (implemented):** work-order time/material logs, equipment assignment, approval records, evidence references and tenant-scoped operational analytics.
 
-Location tracking, live technician telemetry, customer data ingestion, messaging and automated SLA commitments are not part of M2 and require separate product, privacy and security design.
+- **M5 — SLA escalation management:** reasoned escalation cases, priority-based routing levels, acknowledgement/resolution and append-only event history.\n- **M6 — Technician performance intelligence:** assigned/completed work, on-time delivery, SLA breach rates and recorded time with explainable scores.\n\nLocation tracking, live technician telemetry, customer data ingestion, messaging and automated SLA commitments are not part of M2 and require separate product, privacy and security design.
