@@ -1,0 +1,5 @@
+import {model,Schema} from "mongoose";
+const schema=new Schema({organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},employeeCode:{type:String,required:true,trim:true,uppercase:true},firstName:{type:String,required:true,trim:true,maxlength:60},lastName:{type:String,required:true,trim:true,maxlength:60},email:{type:String,trim:true,lowercase:true,default:null},phone:{type:String,trim:true,default:null},status:{type:String,enum:["active","inactive","on_leave"],default:"active"},skills:{type:[String],default:[]},territoryId:{type:Schema.Types.ObjectId,ref:"Territory",default:null},userId:{type:Schema.Types.ObjectId,ref:"User",default:null}},{timestamps:true});
+schema.index({organizationId:1,employeeCode:1},{unique:true});
+schema.index({organizationId:1,status:1});
+export const Technician=model("Technician",schema);
