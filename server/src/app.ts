@@ -6,6 +6,7 @@ import {env} from "./config/env.js";
 import {healthRouter} from "./routes/health.js";
 import {authRouter} from "./routes/auth.js";
 import {workforceRouter} from "./routes/workforce.js";
+import {operationsRouter} from "./routes/operations.js";
 import {errorHandler,notFoundHandler} from "./middleware/errors.js";
 export const app=express();
 app.disable("x-powered-by");
@@ -17,5 +18,6 @@ app.get("/api/v1",(_req,res)=>res.json({name:"FieldForce API",version:"v1",statu
 app.use("/api/v1/health",healthRouter);
 app.use("/api/v1/auth",authRouter);
 app.use("/api/v1/workforce",workforceRouter);
+app.use("/api/v1/operations",operationsRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
