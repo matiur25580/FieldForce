@@ -16,10 +16,11 @@ services:
       context: .
       dockerfile: Dockerfile.server
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
       PORT: 4100
       CLIENT_ORIGIN: http://localhost:8080
       MONGODB_URI: mongodb://mongo:27017/fieldforce
+      AUTH_TOKEN_SECRET: ${AUTH_TOKEN_SECRET:-development-only-change-this-secret-before-production-2026}
     ports:
       - "4100:4100"
     depends_on:

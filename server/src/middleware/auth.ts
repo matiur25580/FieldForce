@@ -1,0 +1,8 @@
+import type {RequestHandler} from "express";
+import {Membership} from "../models/Membership.js";
+import {Organization} from "../models/Organization.js";
+import {User} from "../models/User.js";
+import {verifyAccessToken,type Role} from "../lib/tokens.js";
+import {AppError} from "./errors.js";
+export const authenticate:RequestHandler=async(req,_res,next)=>{try{const header=req.header("authorization");if(!header?.startsWith("Bearer "))throw new AppError(401,"AUTH_REQUIRED","A valid access token is required");const claims=verifyAccessToken(header.slice(7));if(!claims)throw new AppError(401,"INVALID_TOKEN","The access token is invalid or expired");const [user,organization,membership]=await Promise.all([User.findById(claims.sub).select("_id status"),Organization.findById(claims.org).select("_id status"),Membership.findById(claims.membership).select("_id userId organizationId role status")]);if(!user||user.status!=="active"||!organization||organization.status!=="active"||!membership||membership.status!=="active"||String(membership.userId)!==claims.sub||String(membership.organizationId)!==claims.org||membership.role!==claims.role)throw new AppError(403,"ACCESS_REVOKED","Your account or organization membership is not active");req.auth=claims;next();}catch(error){next(error);}};
+export function allowRoles(...roles:Role[]):RequestHandler{return(req,_res,next)=>{if(!req.auth)return next(new AppError(401,"AUTH_REQUIRED","Authentication is required"));if(!roles.includes(req.auth.role))return next(new AppError(403,"FORBIDDEN","You do not have permission to perform this action"));next();};}

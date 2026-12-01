@@ -1,19 +1,29 @@
 # FieldForce architecture
 
-## M1 foundation
-FieldForce is an npm-workspaces monorepo with a React 19 + TypeScript + Vite client and a Node.js + Express + TypeScript API. MongoDB persistence is provided through Mongoose.
+## Platform
+FieldForce is an npm-workspaces monorepo: React 19 + TypeScript + Vite client; Node.js + Express + TypeScript API; MongoDB through Mongoose.
 
-- `client/`: responsive operations dashboard shell and Vite development server (5174).
-- `server/`: versioned Express API (4100).
-- `server/src/config/env.ts`: Zod-validated environment.
-- `server/src/config/database.ts`: MongoDB connection lifecycle.
-- `server/src/routes/health.ts`: process and database health endpoint.
-- `server/src/app.ts`: security middleware, CORS, API identity and structured errors.
+## M1 foundation
+- client/: responsive field operations workspace.
+- server/: versioned API, validated environment and MongoDB lifecycle.
+- Helmet, restricted CORS, bounded JSON parsing, health/readiness endpoints, centralized error handling, CI and container definitions.
+
+## M2 identity and workforce
+- Organization, User, Membership: organization ownership and tenant membership with role.
+- RefreshSession: hashed opaque refresh credentials, expiration and rotation/revocation.
+- Technician, Territory: tenant-scoped registry with compound unique indexes.
+- AuditEvent: append-only identity and workforce event records.
+- middleware/auth.ts: HMAC access-token verification plus live account, organization and membership status checks.
+- routes/auth.ts: registration, login, refresh, logout and current profile.
+- routes/workforce.ts: paginated/searchable technician and territory registry endpoints.
+
+## Tenant security contract
+The organization identifier used by domain queries is derived only from the verified access-token claim. Client-provided tenant identifiers are ignored. Reads, updates, territory assignments and compound unique indexes include the authenticated tenant scope. Role authorization is checked server-side.
 
 ## Planned domain boundaries
-1. Organization identity, tenant isolation, roles and workforce registry.
-2. Customer accounts, service sites, territories and skills.
-3. Customer requests, scheduling, dispatch and work orders.
-4. Technician execution, time/materials, equipment, customer approvals and SLA reporting.
+1. M1: Enterprise engineering foundation.
+2. M2: Organization identity, membership RBAC, technician and service territory registry.
+3. M3: Customer accounts, service sites, requests, work orders, scheduling and dispatch.
+4. M4: Field execution, time/materials, equipment, customer approvals and SLA reporting.
 
-The M1 dashboard contains clearly illustrative sample operational data only. No GPS tracking, customer PII, real dispatch, scheduling or SLA automation is connected.
+The workspace dashboard now reads live technician and territory records after authentication. Work order/SLA values from the original M1 preview are not presented as live data. No GPS tracking or customer location history is implemented.
