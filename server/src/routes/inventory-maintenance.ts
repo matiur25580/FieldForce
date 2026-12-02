@@ -7,7 +7,7 @@ import {AuditEvent} from "../models/AuditEvent.js";
 
 const router=Router();
 router.use(authenticate);
-const oid=z.string().regex(/^[a-f\\d]{24}$/i);
+const oid=z.string().regex(/^[a-f\d]{24}$/i);
 const id=(value:string)=>new mongoose.Types.ObjectId(value);
 const getModel=(name:string,schema:Schema)=>(mongoose.models[name] as mongoose.Model<any>|undefined)??mongoose.model<any>(name,schema);
 const Part=getModel("FF_InventoryPart",new Schema({organizationId:{type:Schema.Types.ObjectId,required:true,index:true,immutable:true},sku:{type:String,required:true,trim:true,uppercase:true},name:{type:String,required:true,trim:true,maxlength:120},description:{type:String,default:"",maxlength:500},unit:{type:String,enum:["each","box","meter","liter","kg","set"],default:"each"},onHand:{type:Number,default:0,min:0},reorderPoint:{type:Number,default:0,min:0},status:{type:String,enum:["active","inactive"],default:"active"}},{timestamps:true}));
