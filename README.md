@@ -26,6 +26,12 @@ FieldForce is designed to coordinate field technicians, service territories, cus
 - Priority-derived escalation levels (supervisor/manager/leadership), acknowledgement and resolution lifecycle.
 - Append-only escalation events and audit records, tenant-scoped queries and duplicate-active-escalation prevention.
 
+### M7 — Parts inventory operations
+- Tenant-scoped parts catalog, stock balances, reasoned adjustments, immutable movement history, reorder visibility and work-order part issue.
+
+### M8 — Equipment maintenance intelligence
+- Equipment asset metadata, preventive/corrective/inspection scheduling, constrained maintenance lifecycle, completion notes and due/overdue summaries.
+
 ### M6 — Technician performance intelligence
 - Technician-level assigned/completed work, on-time completion, SLA breach rate and recorded execution hours.
 - Explainable deterministic performance score with component rates and no-data handling.
@@ -46,3 +52,5 @@ npm run typecheck · npm test · npm run build
 ## Scope and limitations
 The authenticated workforce and territory screens read actual records from the connected MongoDB organization. No GPS tracking, technician live telemetry, customer PII, dispatch engine, work-order workflow or automated SLA calculation is implemented in M2. The project is not certified or claimed production-ready; see docs/security.md for remaining hardening. No deployment is performed by this workflow.
 \n\n## M3/M4 operations API\nThe authenticated `/api/v1/operations` API supports customer/site management, service request intake and triage, work-order scheduling and dispatch, technician assignment, SLA tracking, time/material logs, equipment assignment, approval records, evidence references and operational analytics. Tenant scope is derived from the access token. Evidence uploads and external messaging are intentionally out of scope.\n
+
+See `docs/m7-m8-inventory-maintenance.md` for workflows, API boundaries and hardening notes.
