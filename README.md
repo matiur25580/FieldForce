@@ -63,3 +63,44 @@ The authenticated workforce and territory screens read actual records from the c
 \n\n## M3/M4 operations API\nThe authenticated `/api/v1/operations` API supports customer/site management, service request intake and triage, work-order scheduling and dispatch, technician assignment, SLA tracking, time/material logs, equipment assignment, approval records, evidence references and operational analytics. Tenant scope is derived from the access token. Evidence uploads and external messaging are intentionally out of scope.\n
 
 See `docs/m9-m10-quality-closeout.md` and `docs/m7-m8-inventory-maintenance.md` for workflows, API boundaries and hardening notes.
+
+
+---
+
+## Product brief and intended users
+FieldForce supports field service organizations, dispatchers, workforce managers, supervisors, technicians, service coordinators, inventory teams and operations leaders. It coordinates the service lifecycle from request intake and dispatch through execution, parts, maintenance, inspection, escalation and approved close-out.
+
+## Enterprise capability map
+- Refresh-token-backed identity, organization membership and role-scoped workforce access.
+- Technician skills, service territories and tenant-scoped customer/site records.
+- Service request triage, work-order scheduling, technician dispatch and SLA tracking.
+- Time/material records, equipment assignment and parts inventory issue.
+- SLA escalation, equipment maintenance and technician performance intelligence.
+- Versioned quality inspections and independent service close-out governance.
+
+## Architecture and quality
+React/TypeScript/Vite, Express/TypeScript and MongoDB/Mongoose with Zod validation, hashed refresh-session digests and tenant-aware authorization. Preserve server-derived tenant scope, guarded workflow transitions, independent approvals and append-only audit events. Run typecheck, tests and build; verify CI independently.
+
+## Privacy and operational boundaries
+No GPS tracking or live technician telemetry is collected unless a separately documented integration is implemented. Performance metrics are calculated from recorded assignments/time entries, not objective employee rankings. Evidence references are not file uploads; external messaging and customer acceptance integrations are not implied. Apply least privilege, secure cookies, TLS, managed secrets, backups and independent security review before production.
+
+## Illustrative dashboard gallery
+These 12 vertically arranged panels are **illustrative mockups** with fictional technicians, jobs and metrics. They are not captured production screens or live dispatch telemetry.
+
+![FieldForce twelve illustrative dashboard screens](docs/assets/dashboard-gallery.svg)
+
+1. **Field operations command center** — Workload, open jobs, escalations and field readiness.
+2. **Technician and skill registry** — Technician profiles, skills, status and assignment eligibility.
+3. **Service territory management** — Territory ownership, coverage metadata and workload context.
+4. **Customer request intake** — Customer/site service requests and triage lifecycle.
+5. **Dispatch and work-order board** — Scheduling, assignment, execution status and dispatch coordination.
+6. **SLA escalation management** — Priority-derived escalation, acknowledgement and resolution.
+7. **Parts inventory and issue** — Part catalogue, balances, adjustments and work-order issue.
+8. **Equipment maintenance planner** — Preventive/corrective maintenance plans and due-state.
+9. **Technician performance intelligence** — Recorded assignments, completion, SLA and execution-hour measures.
+10. **Quality inspection workspace** — Versioned checklists, immutable results and failure findings.
+11. **Service closeout approval** — Inspection/customer acceptance prerequisites and independent decision.
+12. **Operational analytics and audit** — Service trends, tenant-scoped measures and audit events.
+
+## Roadmap and production readiness
+The milestone sections above remain the source of truth for delivered functionality. Future candidates include route optimization, secure customer notifications, offline technician workflows, verified location integrations, observability, disaster recovery and accessibility/security validation. These are not claimed as implemented.
