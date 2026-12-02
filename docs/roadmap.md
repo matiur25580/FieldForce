@@ -9,3 +9,6 @@
 
 - **M7 — Parts inventory operations:** tenant-scoped parts catalog, stock balances, reasoned adjustments, work-order issues, immutable movement history and reorder visibility.
 - **M8 — Equipment maintenance intelligence:** asset metadata, preventive/corrective maintenance lifecycle, completion evidence references and due/overdue summaries.
+
+- **M9 — Quality inspection governance:** versioned checklists, work-order inspection results, required checks, findings and evidence references.
+- **M10 — Service closeout governance:** completed-job package, passed inspection and recorded customer acceptance prerequisites, warranty metadata and independent closeout review.
