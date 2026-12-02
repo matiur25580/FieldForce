@@ -28,3 +28,8 @@ The organization identifier used by domain queries is derived only from the veri
 
 The workspace dashboard now reads live technician and territory records after authentication. Work order/SLA values from the original M1 preview are not presented as live data. No GPS tracking or customer location history is implemented.
 \n\n## M3 dispatch and M4 execution\n- routes/operations.ts exposes organization-scoped customers, service sites, requests, work orders, dispatch board, execution logs, equipment, approvals, evidence references and aggregate analytics.\n- Work orders carry scheduled windows, technician assignments, lifecycle timestamps and SLA due/breach timestamps.\n- Customer evidence is stored as a safe external reference only; this milestone does not implement file upload or customer messaging.\n
+## M7/M8 parts and equipment reliability
+- routes/inventory-maintenance.ts adds tenant-scoped parts, append-only stock movement history, work-order part issue, equipment maintenance scheduling and lifecycle APIs.
+- Part balances are maintained on the part record; each successful stock action writes a separate immutable movement record. This two-write boundary is documented for future transactional/outbox hardening.
+- Equipment metadata extends the existing FF_Equipment model; maintenance records reference the asset and maintain an independent scheduled/in-progress/completed/cancelled lifecycle.
+- All API tenant predicates derive from authenticated claims. Technician part issues additionally verify the active technician record and work-order assignment.

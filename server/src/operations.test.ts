@@ -18,6 +18,8 @@ describe("FieldForce operations security boundary",()=>{
   const response=await fetch(baseUrl+"/api/v1/operations/analytics");
   expect(response.status).toBe(401);expect(await response.json()).toMatchObject({error:{code:"AUTH_REQUIRED"}});
  });
+ it("requires authentication for parts inventory",async()=>{const response=await fetch(baseUrl+"/api/v1/operations/inventory/parts");expect(response.status).toBe(401);expect(await response.json()).toMatchObject({error:{code:"AUTH_REQUIRED"}});});
+ it("requires authentication for equipment maintenance",async()=>{const response=await fetch(baseUrl+"/api/v1/operations/equipment/maintenance");expect(response.status).toBe(401);expect(await response.json()).toMatchObject({error:{code:"AUTH_REQUIRED"}});});
  it("rejects unknown operation routes",async()=>{
   const response=await fetch(baseUrl+"/api/v1/operations/not-a-resource");
   expect(response.status).toBe(401);expect(await response.json()).toMatchObject({error:{code:"AUTH_REQUIRED"}});
