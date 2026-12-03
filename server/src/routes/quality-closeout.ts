@@ -1,4 +1,4 @@
-import {Router} from "express";import {classifyWarrantyClaimAge,summarizeWarrantyClaimAging} from "../warranty-claim-aging.js";import mongoose,{Schema} from "mongoose";import {z} from "zod";import {authenticate,allowRoles} from "../middleware/auth.js";import {AppError} from "../middleware/errors.js";import {AuditEvent} from "../models/AuditEvent.js";
+import {Router} from "express";import {classifyWarrantyClaimAge,summarizeWarrantyClaimAging} from "../warranty-claim-aging.js";import {parseMoneyToMinorUnits} from "../warranty-recovery.js";import mongoose,{Schema} from "mongoose";import {z} from "zod";import {authenticate,allowRoles} from "../middleware/auth.js";import {AppError} from "../middleware/errors.js";import {AuditEvent} from "../models/AuditEvent.js";
 const router=Router();router.use(authenticate);const oid=z.string().regex(/^[a-f\d]{24}$/i),id=(v:string)=>new mongoose.Types.ObjectId(v),param=(v:string|string[]|undefined)=>Array.isArray(v)?(v[0]??""):(v??""),model=(n:string,s:Schema)=>(mongoose.models[n] as mongoose.Model<any>|undefined)??mongoose.model<any>(n,s);
 const Work=model("FF_WorkOrder",new Schema({organizationId:Schema.Types.ObjectId,number:String,title:String,status:String,customerId:Schema.Types.ObjectId,technicianIds:[Schema.Types.ObjectId],execution:Schema.Types.Mixed}));
 const Template=model("FF_QualityTemplate",new Schema({organizationId:{type:Schema.Types.ObjectId,required:true,immutable:true},code:{type:String,required:true,uppercase:true},name:{type:String,required:true},version:{type:Number,required:true},active:{type:Boolean,default:true},checks:[{key:String,label:String,required:Boolean}]},{timestamps:true}).index({organizationId:1,code:1,version:1},{unique:true}));
@@ -21,11 +21,11 @@ const WarrantyClaim=model("FF_WarrantyClaim",new Schema({
  workOrderId:{type:Schema.Types.ObjectId,required:true,immutable:true},
  workOrderNumber:{type:String,required:true,immutable:true},
  customerId:{type:Schema.Types.ObjectId,required:true,immutable:true},
- title:{type:String,required:true,trim:true,maxlength:160},
+ title:{type:String,required:true,trim:true,maxlength:160},\n currency:{type:String,required:true,uppercase:true,trim:true,match:/^[A-Z]{3}$/},\n claimedAmountMinor:{type:Number,required:true,min:1},\n lineItems:{type:[{lineId:{type:String,required:true},description:{type:String,required:true,trim:true,maxlength:300},claimedAmountMinor:{type:Number,required:true,min:1}}],default:[]},\n approvedAmountMinor:{type:Number,default:null,min:0},\n lineDecisions:{type:[{lineId:String,approvedAmountMinor:Number,rationale:String}],default:[]},
  description:{type:String,required:true,trim:true,maxlength:3000},
  reportedAt:{type:Date,required:true},
  evidenceReferences:{type:[{type:String,trim:true,maxlength:500}],default:[]},
- status:{type:String,enum:["submitted","more_info_required","approved","rejected"],default:"submitted"},
+ status:{type:String,enum:["submitted","more_info_required","approved","partially_approved","rejected"],default:"submitted"},
  responseNote:{type:String,default:"",trim:true,maxlength:2000},
  requestedAt:{type:Date,default:Date.now},
  createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true,immutable:true},
@@ -38,7 +38,7 @@ const WarrantyClaimEvent=model("FF_WarrantyClaimEvent",new Schema({
  organizationId:{type:Schema.Types.ObjectId,required:true,immutable:true,index:true},
  claimId:{type:Schema.Types.ObjectId,required:true,immutable:true},
  sequence:{type:Number,required:true,immutable:true},
- action:{type:String,enum:["submitted","more_info_required","approved","rejected","resubmitted"],required:true,immutable:true},
+ action:{type:String,enum:["submitted","more_info_required","approved","partially_approved","rejected","resubmitted"],required:true,immutable:true},
  fromStatus:{type:String,default:null,immutable:true},
  toStatus:{type:String,required:true,immutable:true},
  actorId:{type:Schema.Types.ObjectId,required:true,immutable:true},
@@ -48,7 +48,7 @@ const WarrantyClaimEvent=model("FF_WarrantyClaimEvent",new Schema({
 const claimEvidence=z.string().trim().min(8).max(500).regex(/^(vault|s3|gs):\/\/[A-Za-z0-9._/-]+$/);
 const appendClaimEvent=async(input:{organizationId:any;claimId:any;sequence:number;action:string;fromStatus:string|null;toStatus:string;actorId:any;note:string})=>WarrantyClaimEvent.create({...input,occurredAt:new Date()});
 router.get("/warranty-claims",allowRoles("owner","admin","dispatcher","workforce_manager","supervisor"),async(req,res,next)=>{try{
- const q=z.object({status:z.enum(["submitted","more_info_required","approved","rejected"]).optional(),page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(25)}).parse(req.query);
+ const q=z.object({status:z.enum(["submitted","more_info_required","approved","partially_approved","rejected"]).optional(),page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(25)}).parse(req.query);
  const filter:any={organizationId:id(req.auth!.org)};if(q.status)filter.status=q.status;
  const [items,total]=await Promise.all([WarrantyClaim.find(filter).sort({createdAt:-1}).skip((q.page-1)*q.limit).limit(q.limit).populate("createdBy","name email").populate("reviewedBy","name email").lean(),WarrantyClaim.countDocuments(filter)]);
  res.json({items:items.map((x:any)=>({...x,isClaimant:String(x.createdBy?._id??x.createdBy)===req.auth!.sub})),page:q.page,limit:q.limit,total,pages:Math.ceil(total/q.limit)});
@@ -60,13 +60,13 @@ router.get("/warranty-claims/:id/events",allowRoles("owner","admin","dispatcher"
  }catch(e){next(e);}});
 router.post("/service-closeouts/:id/warranty-claims",allowRoles("owner","admin","dispatcher","workforce_manager","supervisor"),async(req,res,next)=>{try{
  if(!oid.safeParse(param(req.params.id)).success)throw new AppError(400,"INVALID_ID","Service closeout id is invalid");
- const p=z.object({title:z.string().trim().min(5).max(160),description:z.string().trim().min(20).max(3000),reportedAt:z.coerce.date(),evidenceReferences:z.array(claimEvidence).min(1).max(10)}).parse(req.body);
+ const p=z.object({title:z.string().trim().min(5).max(160),description:z.string().trim().min(20).max(3000),reportedAt:z.coerce.date(),currency:z.string().trim().regex(/^[A-Za-z]{3}$/),lineItems:z.array(z.object({description:z.string().trim().min(3).max(300),claimedAmount:z.string().trim().min(1).max(20)})).min(1).max(30),evidenceReferences:z.array(claimEvidence).min(1).max(10)}).parse(req.body);\n const normalizedLines=p.lineItems.map(x=>({lineId:new mongoose.Types.ObjectId().toString(),description:x.description,claimedAmountMinor:parseMoneyToMinorUnits(x.claimedAmount)}));\n if(normalizedLines.some(x=>x.claimedAmountMinor===null||x.claimedAmountMinor<1))throw new AppError(400,"INVALID_CLAIM_AMOUNT","Each claim line must have a positive amount with at most two decimal places");\n const claimedAmountMinor=normalizedLines.reduce((sum,x)=>sum+(x.claimedAmountMinor??0),0);if(!Number.isSafeInteger(claimedAmountMinor)||claimedAmountMinor<=0)throw new AppError(400,"INVALID_CLAIM_AMOUNT","Claim total is invalid");
  if(!isValidWarrantyEvidence(p.evidenceReferences))throw new AppError(400,"INVALID_EVIDENCE_REFERENCE","Evidence must use approved vault://, s3:// or gs:// references");
  const closeout=await Close.findOne({_id:id(param(req.params.id)),organizationId:id(req.auth!.org),status:"approved"});if(!closeout)throw new AppError(404,"APPROVED_CLOSEOUT_NOT_FOUND","Warranty claim requires an approved service closeout");
  if(!isWithinWarranty({startsAt:closeout.warrantyStartsAt,endsAt:closeout.warrantyEndsAt,reportedAt:p.reportedAt}))throw new AppError(400,"OUTSIDE_WARRANTY_WINDOW","Reported date must fall within the recorded warranty period");
  const work=await Work.findOne({_id:closeout.workOrderId,organizationId:id(req.auth!.org)}).select("_id number customerId");if(!work)throw new AppError(404,"WORK_ORDER_NOT_FOUND","Linked work order was not found");
  const claimNumber="WC-"+new mongoose.Types.ObjectId().toString().slice(-8).toUpperCase();
- const item=await WarrantyClaim.create({...p,claimNumber,organizationId:id(req.auth!.org),closeoutId:closeout._id,workOrderId:work._id,workOrderNumber:work.number,customerId:work.customerId,status:"submitted",createdBy:id(req.auth!.sub),eventSequence:1});
+ const item=await WarrantyClaim.create({title:p.title,description:p.description,reportedAt:p.reportedAt,evidenceReferences:p.evidenceReferences,currency:p.currency.toUpperCase(),lineItems:normalizedLines,claimedAmountMinor,claimNumber,organizationId:id(req.auth!.org),closeoutId:closeout._id,workOrderId:work._id,workOrderNumber:work.number,customerId:work.customerId,status:"submitted",createdBy:id(req.auth!.sub),eventSequence:1});
  await appendClaimEvent({organizationId:id(req.auth!.org),claimId:item._id,sequence:1,action:"submitted",fromStatus:null,toStatus:"submitted",actorId:id(req.auth!.sub),note:"Warranty claim submitted"});
  await audit(req,"warranty.claim_submitted","warranty_claim",item._id,{claimNumber,workOrderNumber:work.number,closeoutId:closeout._id});
  res.status(201).json({item});
@@ -85,7 +85,7 @@ router.patch("/warranty-claims/:id/respond",allowRoles("owner","admin","dispatch
  }catch(e){next(e);}});
 router.patch("/warranty-claims/:id/decision",allowRoles("owner","admin","workforce_manager","supervisor"),async(req,res,next)=>{try{
  if(!oid.safeParse(param(req.params.id)).success)throw new AppError(400,"INVALID_ID","Warranty claim id is invalid");
- const p=z.object({decision:z.enum(["more_info_required","approved","rejected"]),note:z.string().trim().min(12).max(1200)}).parse(req.body);
+ const p=z.object({decision:z.enum(["more_info_required","approved","rejected"]),note:z.string().trim().min(12).max(1200)}).parse(req.body);if(p.decision==="approved")throw new AppError(409,"ADJUDICATION_ENDPOINT_REQUIRED","Use the M13 adjudication endpoint so approved amounts and recovery receivables are recorded");
  const item=await WarrantyClaim.findOne({_id:id(param(req.params.id)),organizationId:id(req.auth!.org)});if(!item)throw new AppError(404,"CLAIM_NOT_FOUND","Warranty claim was not found");
  if(!canReviewWarrantyClaim({status:item.status,createdBy:String(item.createdBy),actorId:req.auth!.sub}))throw new AppError(403,"INDEPENDENT_REVIEW_REQUIRED","Only an independent reviewer may decide a submitted claim");
  if(!(warrantyClaimTransitions[item.status]??[]).includes(p.decision))throw new AppError(409,"INVALID_CLAIM_TRANSITION","Warranty claim transition is not permitted");
