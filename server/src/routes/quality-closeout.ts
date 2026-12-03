@@ -1,4 +1,4 @@
-import {Router} from "express";import mongoose,{Schema} from "mongoose";import {z} from "zod";import {authenticate,allowRoles} from "../middleware/auth.js";import {AppError} from "../middleware/errors.js";import {AuditEvent} from "../models/AuditEvent.js";
+import {Router} from "express";import {classifyWarrantyClaimAge,summarizeWarrantyClaimAging} from "../warranty-claim-aging.js";import mongoose,{Schema} from "mongoose";import {z} from "zod";import {authenticate,allowRoles} from "../middleware/auth.js";import {AppError} from "../middleware/errors.js";import {AuditEvent} from "../models/AuditEvent.js";
 const router=Router();router.use(authenticate);const oid=z.string().regex(/^[a-f\d]{24}$/i),id=(v:string)=>new mongoose.Types.ObjectId(v),param=(v:string|string[]|undefined)=>Array.isArray(v)?(v[0]??""):(v??""),model=(n:string,s:Schema)=>(mongoose.models[n] as mongoose.Model<any>|undefined)??mongoose.model<any>(n,s);
 const Work=model("FF_WorkOrder",new Schema({organizationId:Schema.Types.ObjectId,number:String,title:String,status:String,customerId:Schema.Types.ObjectId,technicianIds:[Schema.Types.ObjectId],execution:Schema.Types.Mixed}));
 const Template=model("FF_QualityTemplate",new Schema({organizationId:{type:Schema.Types.ObjectId,required:true,immutable:true},code:{type:String,required:true,uppercase:true},name:{type:String,required:true},version:{type:Number,required:true},active:{type:Boolean,default:true},checks:[{key:String,label:String,required:Boolean}]},{timestamps:true}).index({organizationId:1,code:1,version:1},{unique:true}));
@@ -94,4 +94,15 @@ router.patch("/warranty-claims/:id/decision",allowRoles("owner","admin","workfor
  await appendClaimEvent({organizationId:id(req.auth!.org),claimId:item._id,sequence:updated.eventSequence,action:p.decision,fromStatus:item.status,toStatus:p.decision,actorId:id(req.auth!.sub),note:p.note});
  await audit(req,"warranty.claim_"+p.decision,"warranty_claim",item._id,{claimNumber:item.claimNumber,note:p.note});
  res.json({item:updated});
+ }catch(e){next(e);}});
+
+router.get("/warranty-claims/aging",allowRoles("owner","admin","dispatcher","workforce_manager","supervisor"),async(req,res,next)=>{try{
+ const q=z.object({status:z.enum(["submitted","more_info_required","approved","rejected"]).optional(),from:z.coerce.date().optional(),to:z.coerce.date().optional()}).refine(x=>!x.from||!x.to||x.to>=x.from,{message:"to must be on or after from"}).refine(x=>!x.from||!x.to||x.to.getTime()-x.from.getTime()<=366*86_400_000,{message:"date window cannot exceed 366 days"}).parse(req.query);
+ const filter:any={organizationId:id(req.auth!.org)};if(q.status)filter.status=q.status;
+ if(q.from||q.to)filter.createdAt={...(q.from?{$gte:q.from}:{}),...(q.to?{$lte:q.to}:{})};
+ const claims=await WarrantyClaim.find(filter).select("claimNumber title status createdAt reportedAt").sort({createdAt:1}).limit(1001).lean();
+ if(claims.length>1000)throw new AppError(422,"AGING_RESULT_LIMIT","More than 1,000 claims match; narrow the status or date filter");
+ const now=new Date();
+ const items=claims.map((claim:any)=>({...claim,aging:classifyWarrantyClaimAge({createdAt:claim.createdAt,status:claim.status,now})}));
+ res.json({summary:summarizeWarrantyClaimAging(claims as unknown as Array<{createdAt:Date;status:string}>,now),items,generatedAt:now,window:{from:q.from??null,to:q.to??null}});
  }catch(e){next(e);}});
