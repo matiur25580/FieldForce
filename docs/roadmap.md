@@ -15,3 +15,6 @@
 
 
 - **M11 — Warranty claim governance (implemented on feature branch):** claims linked to approved service closeouts, reported-date warranty-window eligibility, secure evidence references, independent review, reasoned approval/rejection or information requests, claimant resubmission, append-only event history and audit records. No external warranty provider integration, payment or repair authorization.
+
+
+- **M13 — Warranty claim decision & recovery reconciliation (implementation branch):** line-item full/partial adjudication, independent review, currency-preserving recovery receivables, partial receipt records, per-currency outstanding reconciliation and transaction-bound audit history.
