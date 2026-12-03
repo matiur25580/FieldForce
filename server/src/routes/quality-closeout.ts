@@ -104,5 +104,5 @@ router.get("/warranty-claims/aging",allowRoles("owner","admin","dispatcher","wor
  if(claims.length>1000)throw new AppError(422,"AGING_RESULT_LIMIT","More than 1,000 claims match; narrow the status or date filter");
  const now=new Date();
  const items=claims.map((claim:any)=>({...claim,aging:classifyWarrantyClaimAge({createdAt:claim.createdAt,status:claim.status,now})}));
- res.json({summary:summarizeWarrantyClaimAging(claims,now),items,generatedAt:now,window:{from:q.from??null,to:q.to??null}});
+ res.json({summary:summarizeWarrantyClaimAging(claims as unknown as Array<{createdAt:Date;status:string}>,now),items,generatedAt:now,window:{from:q.from??null,to:q.to??null}});
  }catch(e){next(e);}});
