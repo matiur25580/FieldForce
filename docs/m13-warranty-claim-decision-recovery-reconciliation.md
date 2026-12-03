@@ -1,33 +1,47 @@
-# M13 — Warranty claim decision & recovery reconciliation
+# M13 — Warranty claim decision and recovery reconciliation
 
-## Scope
-Complete internal warranty claim adjudication and reconcile approved claim amounts against recorded recovery receipts. All money is stored as integer minor units and currency is preserved as an ISO 4217 code. Different currencies are never added together.
+## Purpose
+Extend the M11 warranty claim register with a reasoned, independent financial decision and an auditable record of approved recovery. This is an internal workflow; it does not submit insurer claims, initiate payments, post accounting journals, authorize repairs or determine legal entitlement.
 
 ## Claim intake
-- A claim must reference an approved same-tenant service closeout and a reported date inside its warranty window.
-- Claim submission includes 1–30 line items. Each line has a description and a positive amount with at most two decimal places.
-- The server generates immutable line identifiers and derives the claim total; client-supplied totals and tenant IDs are not trusted.
-- Evidence remains secure storage references only; no file bytes are accepted.
+- A claim must reference an approved service closeout in the authenticated organization and a reported date inside its recorded warranty period.
+- Each claim contains one to 30 described line items, an ISO 4217 currency code and positive decimal amounts with at most two fractional digits.
+- Monetary values are converted to integer minor units before persistence. The server derives line IDs and claim totals; clients cannot set organization, customer, work order, claim number or approved amount.
+- Evidence is reference metadata only and must use the existing approved vault://, s3:// or gs:// boundary.
 
-## Adjudication
-- `POST /api/v1/operations/warranty-claims/:id/adjudication` supports approved, partially_approved, rejected and more_info_required decisions.
-- Every claim line receives an approved amount and a rationale. The line amount cannot exceed its claimed amount; aggregate approved amount cannot exceed the claim total.
-- Full approval must equal the claimed total; partial approval must be greater than zero and below the total; rejection and information requests approve zero.
-- Reviewer must differ from claimant. The request carries the claim event sequence as expectedVersion; conditional update rejects stale decisions.
-- Approval and recovery receivable creation are committed in a MongoDB transaction. A transaction-capable replica set is required.
-- The legacy decision endpoint refuses direct full approval; approvals must use the M13 adjudication endpoint.
+## Independent adjudication
+- Only owner, admin, workforce manager or supervisor roles can adjudicate.
+- The original claim submitter cannot adjudicate their own claim.
+- Each line requires exactly one decision, a non-negative amount not exceeding its claimed amount, and a substantive line rationale.
+- Full approval must equal the complete claim total; partial approval must be positive and below the total; rejection and information requests approve zero.
+- The overall decision requires a reason. An expected event sequence and conditional update reject stale decisions with HTTP 409.
+- Approved amounts create one organization-scoped recovery receivable for the claim and currency. Claim status, line decisions, event history, receivable and audit event are committed in one MongoDB transaction.
 
-## Recovery reconciliation
-- An approved or partially approved claim creates one tenant-scoped receivable in the same currency, with an immutable approved amount.
-- `GET /api/v1/operations/warranty-recovery/receivables` lists bounded receivables.
-- `GET /api/v1/operations/warranty-recovery/reconciliation` groups approved, received and outstanding totals by currency.
-- `GET /api/v1/operations/warranty-recovery/receivables/:id/receipts` lists receipt metadata.
-- `POST /api/v1/operations/warranty-recovery/receivables/:id/receipts` records a partial or final receipt with external reference, received date, rationale and expected receivable version.
-- Tenant-scoped unique index prevents reuse of an external receipt reference. A MongoDB transaction couples the receipt, balance update, append-only receipt event and audit event. Receipt amount must be positive and cannot exceed outstanding balance.
-- Receivable updates use compare-and-set version checks; duplicate references and stale updates return conflict responses.
+## Recovery receipt recording
+- Finance roles can record a partial or final receipt against an existing tenant-scoped receivable.
+- A receipt requires a positive amount, external reference, received date and reasoned note. The server rejects amounts above the remaining approved balance.
+- The receivable version and received balance are conditionally updated. Receipt, append-only receipt event and audit event share a MongoDB transaction.
+- Organization-scoped external receipt references are unique to prevent duplicate recording. Concurrent updates return HTTP 409.
+- Reconciliation groups approved, received and outstanding minor-unit totals by currency. Currencies are never combined.
 
-## Security and audit
-All routes authenticate the active membership, derive organization scope from the signed session, enforce owner/admin/workforce_manager/supervisor roles for finance decisions, and bound list pages to 100. Claim adjudication is restricted to independent reviewers. Receipts and decisions are audit recorded; receipt events are append-only.
+## API
+All routes are mounted under `/api/v1/operations` and require authenticated organization context.
 
-## Boundaries
-No insurer integration, payment initiation, bank reconciliation, accounting posting, legal entitlement determination or guarantee of reimbursement. This is an internal workflow, not an external warranty provider decision.
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/warranty-claims/:id/adjudication` | Independent line-level full/partial/reject/information decision |
+| GET | `/warranty-recovery/receivables` | Bounded, paginated receivable register |
+| GET | `/warranty-recovery/reconciliation` | Outstanding totals grouped by currency |
+| GET | `/warranty-recovery/receivables/:id/receipts` | Receipt history for a tenant-scoped receivable |
+| POST | `/warranty-recovery/receivables/:id/receipts` | Record partial/final recovery receipt |
+
+Claim intake remains at `POST /service-closeouts/:id/warranty-claims`; claim list, event history and information-request response remain in the M11 warranty API.
+
+## Integrity and operational boundaries
+- Tenant scope is always derived from the authenticated access token.
+- Amounts are exact integer minor units; floating point is not used for persisted totals.
+- Unique indexes protect claim receivable creation and external receipt references.
+- Conditional version/sequence checks protect decisions and receipt balances from stale writes.
+- Evidence remains pointer metadata; no upload or public URL fetching is implemented.
+- MongoDB transactions require a replica-set or sharded deployment. A standalone MongoDB instance cannot run these multi-document transactional workflows.
+- API/database integration, multi-tenant adversarial and multi-user browser tests remain necessary before production use.
