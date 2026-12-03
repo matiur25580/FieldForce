@@ -1,4 +1,4 @@
-export type RecoveryLine={lineId:string;claimedAmountMinor:number;approvedAmountMinor:number;rationale:string};
+export type RecoveryLine={lineId:string;approvedAmountMinor:number;rationale:string};
 export const parseMoneyToMinorUnits=(value:string):number|null=>{
  if(typeof value!=="string"||!/^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$/.test(value.trim()))return null;
  const [whole,fraction=""]=value.trim().split(".");
