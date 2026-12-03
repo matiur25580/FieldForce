@@ -1,0 +1,8 @@
+import {describe,expect,it} from "vitest";
+import {warrantyClaimTransitions,isWithinWarranty,canReviewWarrantyClaim,isValidWarrantyEvidence} from "./warranty-claims.js";
+describe("FieldForce warranty claim governance",()=>{
+ it("allows only the documented review and resubmission transitions",()=>{expect(warrantyClaimTransitions.submitted).toEqual(["more_info_required","approved","rejected"]);expect(warrantyClaimTransitions.more_info_required).toContain("submitted");expect(warrantyClaimTransitions.approved).toEqual([]);expect(warrantyClaimTransitions.rejected).toEqual([]);});
+ it("checks warranty boundaries inclusively",()=>{const start=new Date("2026-01-01T00:00:00Z"),end=new Date("2026-12-31T23:59:59Z");expect(isWithinWarranty({startsAt:start,endsAt:end,reportedAt:start})).toBe(true);expect(isWithinWarranty({startsAt:start,endsAt:end,reportedAt:end})).toBe(true);expect(isWithinWarranty({startsAt:start,endsAt:end,reportedAt:new Date("2025-12-31T23:59:59Z")})).toBe(false);expect(isWithinWarranty({startsAt:start,endsAt:end,reportedAt:new Date("2027-01-01T00:00:00Z")})).toBe(false);});
+ it("requires independent claim review",()=>{expect(canReviewWarrantyClaim({status:"submitted",createdBy:"a",actorId:"b"})).toBe(true);expect(canReviewWarrantyClaim({status:"submitted",createdBy:"a",actorId:"a"})).toBe(false);expect(canReviewWarrantyClaim({status:"approved",createdBy:"a",actorId:"b"})).toBe(false);});
+ it("accepts only approved storage references",()=>{expect(isValidWarrantyEvidence(["vault://claims/evidence-1"])).toBe(true);expect(isValidWarrantyEvidence(["https://example.com/file"])).toBe(false);expect(isValidWarrantyEvidence(["vault://claims/../secret"])).toBe(false);expect(isValidWarrantyEvidence([])).toBe(false);});
+});
