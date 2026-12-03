@@ -29,3 +29,11 @@ M2 is a portfolio-grade implementation baseline, not a certification or claim of
 - Movement and maintenance history records carry immutable tenant, actor, resource, timestamp and transition/quantity fields.
 - Maintenance transitions are constrained; completion requires a substantive note. Evidence is reference metadata only.
 - Balance and movement writes are not transactionally coupled in this iteration. Reconciliation/transactional outbox hardening is required before critical production inventory use.
+
+
+## M13 warranty adjudication and recovery controls
+- Claim totals are derived server-side from validated line amounts; monetary values use integer minor units and ISO currency. Client-supplied tenant IDs and aggregate totals are not trusted.
+- Every claim line requires an independent reasoned decision; full/partial approval is bounded by line and claim amounts. Claim submitter cannot adjudicate their own claim.
+- Approval creates one tenant-scoped recovery receivable in the claim currency. Receipts require a unique tenant-scoped external reference, positive amount, outstanding-balance cap and expected version.
+- Adjudication/receivable creation and receipt/balance/event/audit writes use MongoDB transactions. A transaction-capable replica set is required; standalone MongoDB is insufficient for these M13 write paths.
+- Currency totals are grouped and never combined. No payment initiation, insurer integration, accounting posting or legal entitlement determination is included.
