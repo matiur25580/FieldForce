@@ -44,7 +44,7 @@ const WarrantyClaimEvent=model("FF_WarrantyClaimEvent",new Schema({
  actorId:{type:Schema.Types.ObjectId,required:true,immutable:true},
  note:{type:String,default:"",trim:true,maxlength:2000,immutable:true},
  occurredAt:{type:Date,required:true,immutable:true}
-},{versionKey:false,strict:true}).index({organizationId:1,claimId:1,sequence:1},{unique:true});
+},{versionKey:false,strict:true}).index({organizationId:1,claimId:1,sequence:1},{unique:true}));
 const claimEvidence=z.string().trim().min(8).max(500).regex(/^(vault|s3|gs):\/\/[A-Za-z0-9._/-]+$/);
 const appendClaimEvent=async(input:{organizationId:any;claimId:any;sequence:number;action:string;fromStatus:string|null;toStatus:string;actorId:any;note:string})=>WarrantyClaimEvent.create({...input,occurredAt:new Date()});
 router.get("/warranty-claims",allowRoles("owner","admin","dispatcher","workforce_manager","supervisor"),async(req,res,next)=>{try{
