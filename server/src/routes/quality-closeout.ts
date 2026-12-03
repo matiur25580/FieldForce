@@ -28,8 +28,8 @@ const WarrantyClaim=model("FF_WarrantyClaim",new Schema({
  status:{type:String,enum:["submitted","more_info_required","approved","rejected"],default:"submitted"},
  responseNote:{type:String,default:"",trim:true,maxlength:2000},
  requestedAt:{type:Date,default:Date.now},
- createdBy:{type:Schema.Types.ObjectId,required:true,immutable:true},
- reviewedBy:{type:Schema.Types.ObjectId,default:null},
+ createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true,immutable:true},
+ reviewedBy:{type:Schema.Types.ObjectId,ref:"User",default:null},
  reviewedAt:{type:Date,default:null},
  decisionNote:{type:String,default:"",trim:true,maxlength:2000},
  eventSequence:{type:Number,default:1,min:1}
