@@ -63,3 +63,6 @@ The authenticated workforce and territory screens read actual records from the c
 \n\n## M3/M4 operations API\nThe authenticated `/api/v1/operations` API supports customer/site management, service request intake and triage, work-order scheduling and dispatch, technician assignment, SLA tracking, time/material logs, equipment assignment, approval records, evidence references and operational analytics. Tenant scope is derived from the access token. Evidence uploads and external messaging are intentionally out of scope.\n
 
 See `docs/m9-m10-quality-closeout.md` and `docs/m7-m8-inventory-maintenance.md` for workflows, API boundaries and hardening notes.
+
+
+- **M11 — Warranty claim governance:** capture claims against approved service closeouts, validate the recorded warranty period, retain secure evidence pointers and manage independent, auditable claim decisions. Internal workflow only; no payment, reimbursement or OEM integration.
