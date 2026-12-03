@@ -25,7 +25,7 @@ const decisionRoles=["owner","admin","workforce_manager","supervisor"] as const;
 router.post("/warranty-claims/:id/adjudication",allowRoles(...decisionRoles),async(req,res,next)=>{let session:mongoose.ClientSession|undefined;try{
  if(!oid.safeParse(param(req.params.id)).success)throw new AppError(400,"INVALID_ID","Warranty claim id is invalid");
  const p=z.object({decision:z.enum(["approved","partially_approved","rejected","more_info_required"]),note:z.string().trim().min(12).max(1200),expectedVersion:z.number().int().min(1),lineDecisions:z.array(z.object({lineId:z.string().min(1).max(64),approvedAmount:z.string().trim().min(1).max(20),rationale:z.string().trim().min(5).max(500)})).min(1).max(30)}).parse(req.body);
- const claim=await Claim.findOne({_id:id(param(req.params.id)),organizationId:id(req.auth!.org)}).lean();if(!claim)throw new AppError(404,"CLAIM_NOT_FOUND","Warranty claim was not found");
+ const claim:any=await Claim.findOne({_id:id(param(req.params.id)),organizationId:id(req.auth!.org)}).lean();if(!claim)throw new AppError(404,"CLAIM_NOT_FOUND","Warranty claim was not found");
  if(String(claim.createdBy)===req.auth!.sub)throw new AppError(403,"INDEPENDENT_REVIEW_REQUIRED","Claim submitter cannot review the claim");
  if(claim.status!=="submitted"||claim.eventSequence!==p.expectedVersion)throw new AppError(409,"CONCURRENT_UPDATE","Claim state changed; refresh before adjudicating");
  if(!Array.isArray(claim.lineItems)||!claim.lineItems.length||!Number.isSafeInteger(claim.claimedAmountMinor))throw new AppError(409,"CLAIM_AMOUNT_DATA_REQUIRED","Claim must have valid line amount data before adjudication");
@@ -71,7 +71,7 @@ router.post("/warranty-recovery/receivables/:id/receipts",allowRoles(...decision
  if(!oid.safeParse(param(req.params.id)).success)throw new AppError(400,"INVALID_ID","Receivable id is invalid");
  const p=z.object({amount:z.string().trim().min(1).max(20),externalReference:z.string().trim().min(3).max(120),receivedAt:z.coerce.date(),note:z.string().trim().min(8).max(1000),expectedVersion:z.number().int().min(1)}).parse(req.body);
  const amountMinor=parseMoneyToMinorUnits(p.amount);if(amountMinor===null||amountMinor<=0)throw new AppError(400,"INVALID_RECEIPT_AMOUNT","Receipt amount must be positive with at most two decimal places");
- const current=await Receivable.findOne({_id:id(param(req.params.id)),organizationId:id(req.auth!.org)}).lean();if(!current)throw new AppError(404,"RECEIVABLE_NOT_FOUND","Recovery receivable was not found");
+ const current:any=await Receivable.findOne({_id:id(param(req.params.id)),organizationId:id(req.auth!.org)}).lean();if(!current)throw new AppError(404,"RECEIVABLE_NOT_FOUND","Recovery receivable was not found");
  if(current.version!==p.expectedVersion)throw new AppError(409,"CONCURRENT_UPDATE","Receivable changed; refresh before recording a receipt");
  if(!canAcceptRecoveryReceipt({approvedAmountMinor:current.approvedAmountMinor,receivedAmountMinor:current.receivedAmountMinor,receiptAmountMinor:amountMinor}))throw new AppError(400,"RECEIPT_EXCEEDS_OUTSTANDING","Receipt exceeds the remaining approved recovery amount");
  session=await mongoose.startSession();
