@@ -12,3 +12,6 @@
 
 - **M9 — Quality inspection governance:** versioned checklists, work-order inspection results, required checks, findings and evidence references.
 - **M10 — Service closeout governance:** completed-job package, passed inspection and recorded customer acceptance prerequisites, warranty metadata and independent closeout review.
+
+
+- **M11 — Warranty claim governance (implemented on feature branch):** claims linked to approved service closeouts, reported-date warranty-window eligibility, secure evidence references, independent review, reasoned approval/rejection or information requests, claimant resubmission, append-only event history and audit records. No external warranty provider integration, payment or repair authorization.
