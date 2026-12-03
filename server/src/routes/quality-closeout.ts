@@ -21,7 +21,12 @@ const WarrantyClaim=model("FF_WarrantyClaim",new Schema({
  workOrderId:{type:Schema.Types.ObjectId,required:true,immutable:true},
  workOrderNumber:{type:String,required:true,immutable:true},
  customerId:{type:Schema.Types.ObjectId,required:true,immutable:true},
- title:{type:String,required:true,trim:true,maxlength:160},\n currency:{type:String,required:true,uppercase:true,trim:true,match:/^[A-Z]{3}$/},\n claimedAmountMinor:{type:Number,required:true,min:1},\n lineItems:{type:[{lineId:{type:String,required:true},description:{type:String,required:true,trim:true,maxlength:300},claimedAmountMinor:{type:Number,required:true,min:1}}],default:[]},\n approvedAmountMinor:{type:Number,default:null,min:0},\n lineDecisions:{type:[{lineId:String,approvedAmountMinor:Number,rationale:String}],default:[]},
+ title:{type:String,required:true,trim:true,maxlength:160},
+ currency:{type:String,required:true,uppercase:true,trim:true,match:/^[A-Z]{3}$/},
+ claimedAmountMinor:{type:Number,required:true,min:1},
+ lineItems:{type:[{lineId:{type:String,required:true},description:{type:String,required:true,trim:true,maxlength:300},claimedAmountMinor:{type:Number,required:true,min:1}}],default:[]},
+ approvedAmountMinor:{type:Number,default:null,min:0},
+ lineDecisions:{type:[{lineId:String,approvedAmountMinor:Number,rationale:String}],default:[]},
  description:{type:String,required:true,trim:true,maxlength:3000},
  reportedAt:{type:Date,required:true},
  evidenceReferences:{type:[{type:String,trim:true,maxlength:500}],default:[]},
@@ -60,7 +65,10 @@ router.get("/warranty-claims/:id/events",allowRoles("owner","admin","dispatcher"
  }catch(e){next(e);}});
 router.post("/service-closeouts/:id/warranty-claims",allowRoles("owner","admin","dispatcher","workforce_manager","supervisor"),async(req,res,next)=>{try{
  if(!oid.safeParse(param(req.params.id)).success)throw new AppError(400,"INVALID_ID","Service closeout id is invalid");
- const p=z.object({title:z.string().trim().min(5).max(160),description:z.string().trim().min(20).max(3000),reportedAt:z.coerce.date(),currency:z.string().trim().regex(/^[A-Za-z]{3}$/),lineItems:z.array(z.object({description:z.string().trim().min(3).max(300),claimedAmount:z.string().trim().min(1).max(20)})).min(1).max(30),evidenceReferences:z.array(claimEvidence).min(1).max(10)}).parse(req.body);\n const normalizedLines=p.lineItems.map(x=>({lineId:new mongoose.Types.ObjectId().toString(),description:x.description,claimedAmountMinor:parseMoneyToMinorUnits(x.claimedAmount)}));\n if(normalizedLines.some(x=>x.claimedAmountMinor===null||x.claimedAmountMinor<1))throw new AppError(400,"INVALID_CLAIM_AMOUNT","Each claim line must have a positive amount with at most two decimal places");\n const claimedAmountMinor=normalizedLines.reduce((sum,x)=>sum+(x.claimedAmountMinor??0),0);if(!Number.isSafeInteger(claimedAmountMinor)||claimedAmountMinor<=0)throw new AppError(400,"INVALID_CLAIM_AMOUNT","Claim total is invalid");
+ const p=z.object({title:z.string().trim().min(5).max(160),description:z.string().trim().min(20).max(3000),reportedAt:z.coerce.date(),currency:z.string().trim().regex(/^[A-Za-z]{3}$/),lineItems:z.array(z.object({description:z.string().trim().min(3).max(300),claimedAmount:z.string().trim().min(1).max(20)})).min(1).max(30),evidenceReferences:z.array(claimEvidence).min(1).max(10)}).parse(req.body);
+ const normalizedLines=p.lineItems.map(x=>({lineId:new mongoose.Types.ObjectId().toString(),description:x.description,claimedAmountMinor:parseMoneyToMinorUnits(x.claimedAmount)}));
+ if(normalizedLines.some(x=>x.claimedAmountMinor===null||x.claimedAmountMinor<1))throw new AppError(400,"INVALID_CLAIM_AMOUNT","Each claim line must have a positive amount with at most two decimal places");
+ const claimedAmountMinor=normalizedLines.reduce((sum,x)=>sum+(x.claimedAmountMinor??0),0);if(!Number.isSafeInteger(claimedAmountMinor)||claimedAmountMinor<=0)throw new AppError(400,"INVALID_CLAIM_AMOUNT","Claim total is invalid");
  if(!isValidWarrantyEvidence(p.evidenceReferences))throw new AppError(400,"INVALID_EVIDENCE_REFERENCE","Evidence must use approved vault://, s3:// or gs:// references");
  const closeout=await Close.findOne({_id:id(param(req.params.id)),organizationId:id(req.auth!.org),status:"approved"});if(!closeout)throw new AppError(404,"APPROVED_CLOSEOUT_NOT_FOUND","Warranty claim requires an approved service closeout");
  if(!isWithinWarranty({startsAt:closeout.warrantyStartsAt,endsAt:closeout.warrantyEndsAt,reportedAt:p.reportedAt}))throw new AppError(400,"OUTSIDE_WARRANTY_WINDOW","Reported date must fall within the recorded warranty period");
