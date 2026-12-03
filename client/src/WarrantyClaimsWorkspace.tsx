@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 type Api=(p:string,i?:RequestInit)=>Promise<Response>;
-type Row={_id:string;claimNumber:string;title:string;description:string;reportedAt:string;status:string;evidenceReferences:string[];workOrderNumber:string;createdBy:any;reviewedBy?:any;decisionNote?:string;responseNote?:string};
+type Row={_id:string;claimNumber:string;title:string;description:string;reportedAt:string;status:string;evidenceReferences:string[];workOrderNumber:string;createdBy:any;reviewedBy?:any;decisionNote?:string;responseNote?:string;isClaimant?:boolean};
 type Closeout={_id:string;workOrderNumber:string;warrantyStartsAt:string;warrantyEndsAt:string;status:string;summary:string};
 export default function WarrantyClaimsWorkspace({api,role}:{api:Api;role:string}){
  const [claims,setClaims]=useState<Row[]>([]),[closeouts,setCloseouts]=useState<Closeout[]>([]),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
