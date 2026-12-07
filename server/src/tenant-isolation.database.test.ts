@@ -117,6 +117,85 @@ describe("database-backed tenant isolation (two real tenants)",()=>{
     expect(await AuditEvent.countDocuments({organizationId:ids.orgA})).toBe(0);
   });
 
+
+
+  it("isolates Operations work-order reads and rejects cross-tenant status changes",async()=>{
+    const WorkOrder=mongoose.model("FF_WorkOrder") as mongoose.Model<any>;
+    const workA=new Types.ObjectId(),workB=new Types.ObjectId();
+    await WorkOrder.create([
+      {_id:workA,organizationId:ids.orgA,number:"WO-A-OPS",customerId:new Types.ObjectId(),siteId:new Types.ObjectId(),title:"Tenant A work",status:"draft",createdBy:ids.userA},
+      {_id:workB,organizationId:ids.orgB,number:"WO-B-OPS",customerId:new Types.ObjectId(),siteId:new Types.ObjectId(),title:"Tenant B work",status:"draft",createdBy:ids.userB}
+    ]);
+    const list=await request(app).get("/api/v1/operations/work-orders").set("Authorization",`Bearer ${tokenForTenantA()}`);
+    expect(list.status).toBe(200);
+    expect(list.body.items.map((x:any)=>x.number)).toEqual(["WO-A-OPS"]);
+    const attempt=await request(app).patch(`/api/v1/operations/work-orders/${workB}/status`).set("Authorization",`Bearer ${tokenForTenantA()}`).send({status:"scheduled"});
+    expect(attempt.status).toBe(404);
+    expect((await WorkOrder.findById(workB).lean())?.status).toBe("draft");
+    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"work_order.status_changed"})).toBe(0);
+  });
+
+  it("isolates Inventory parts and prevents cross-tenant stock adjustments and movements",async()=>{
+    const Part=mongoose.model("FF_InventoryPart") as mongoose.Model<any>;
+    const Movement=mongoose.model("FF_StockMovement") as mongoose.Model<any>;
+    const partA=new Types.ObjectId(),partB=new Types.ObjectId();
+    await Part.create([
+      {_id:partA,organizationId:ids.orgA,sku:"A-FILTER",name:"Tenant A filter",onHand:12,reorderPoint:2},
+      {_id:partB,organizationId:ids.orgB,sku:"B-FILTER",name:"Tenant B filter",onHand:27,reorderPoint:3}
+    ]);
+    const list=await request(app).get("/api/v1/operations/inventory/parts").set("Authorization",`Bearer ${tokenForTenantA()}`);
+    expect(list.status).toBe(200);
+    expect(list.body.items.map((x:any)=>x.sku)).toEqual(["A-FILTER"]);
+    const attempt=await request(app).post(`/api/v1/operations/inventory/parts/${partB}/adjustments`).set("Authorization",`Bearer ${tokenForTenantA()}`).send({quantityDelta:-5,reason:"Cross tenant tampering"});
+    expect(attempt.status).toBe(404);
+    expect((await Part.findById(partB).lean())?.onHand).toBe(27);
+    expect(await Movement.countDocuments({organizationId:ids.orgA})).toBe(0);
+    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"inventory.stock_adjusted"})).toBe(0);
+  });
+
+  it("isolates Quality inspections and rejects inspection creation for another tenant's work order",async()=>{
+    const WorkOrder=mongoose.model("FF_WorkOrder") as mongoose.Model<any>;
+    const Template=mongoose.model("FF_QualityTemplate") as mongoose.Model<any>;
+    const Inspection=mongoose.model("FF_QualityInspection") as mongoose.Model<any>;
+    const workA=new Types.ObjectId(),workB=new Types.ObjectId(),templateA=new Types.ObjectId();
+    await WorkOrder.create([
+      {_id:workA,organizationId:ids.orgA,number:"WO-A-QA",customerId:new Types.ObjectId(),siteId:new Types.ObjectId(),title:"Tenant A active work",status:"in_progress",createdBy:ids.userA},
+      {_id:workB,organizationId:ids.orgB,number:"WO-B-QA",customerId:new Types.ObjectId(),siteId:new Types.ObjectId(),title:"Tenant B active work",status:"in_progress",createdBy:ids.userB}
+    ]);
+    await Template.create({_id:templateA,organizationId:ids.orgA,code:"SAFETY",name:"Safety checklist",version:1,active:true,checks:[{key:"guard",label:"Safety guard present",required:true}]});
+    await Inspection.create({organizationId:ids.orgA,workOrderId:workA,workOrderNumber:"WO-A-QA",templateId:templateA,templateCode:"SAFETY",templateVersion:1,answers:{guard:"pass"},result:"pass",inspectedBy:ids.userA});
+    const list=await request(app).get("/api/v1/operations/quality/inspections").set("Authorization",`Bearer ${tokenForTenantA()}`);
+    expect(list.status).toBe(200);
+    expect(list.body.items).toHaveLength(1);
+    expect(String(list.body.items[0].workOrderId)).toBe(String(workA));
+    const attempt=await request(app).post(`/api/v1/operations/work-orders/${workB}/quality-inspections`).set("Authorization",`Bearer ${tokenForTenantA()}`).send({templateId:String(templateA),answers:{guard:"pass"}});
+    expect(attempt.status).toBe(404);
+    expect(await Inspection.countDocuments({organizationId:ids.orgB})).toBe(0);
+    expect(await Inspection.countDocuments({organizationId:ids.orgA})).toBe(1);
+    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"quality.inspection_recorded"})).toBe(1);
+  });
+
+  it("isolates Warranty claims and prevents adjudication of a foreign tenant claim",async()=>{
+    const Claim=mongoose.model("FF_WarrantyClaim") as mongoose.Model<any>;
+    const ClaimEvent=mongoose.model("FF_WarrantyClaimEvent") as mongoose.Model<any>;
+    const claimA=new Types.ObjectId(),claimB=new Types.ObjectId();
+    const sharedClaimFields={closeoutId:new Types.ObjectId(),workOrderId:new Types.ObjectId(),customerId:new Types.ObjectId(),workOrderNumber:"WO-WARRANTY",title:"Compressor failure",currency:"USD",claimedAmountMinor:10000,lineItems:[{lineId:"line-1",description:"Compressor replacement",claimedAmountMinor:10000}],description:"Compressor failed during the approved warranty period",reportedAt:new Date(),status:"submitted",eventSequence:1};
+    await Claim.create([
+      {...sharedClaimFields,_id:claimA,organizationId:ids.orgA,claimNumber:"WC-A-100",createdBy:ids.userB},
+      {...sharedClaimFields,_id:claimB,organizationId:ids.orgB,claimNumber:"WC-B-100",createdBy:ids.userB}
+    ]);
+    await ClaimEvent.create({organizationId:ids.orgA,claimId:claimA,sequence:1,action:"submitted",fromStatus:null,toStatus:"submitted",actorId:ids.userA,note:"Submitted",occurredAt:new Date()});
+    const list=await request(app).get("/api/v1/operations/warranty-claims").set("Authorization",`Bearer ${tokenForTenantA()}`);
+    expect(list.status).toBe(200);
+    expect(list.body.total).toBe(1);
+    expect(String(list.body.items[0]._id)).toBe(String(claimA));
+    const attempt=await request(app).post(`/api/v1/operations/warranty-claims/${claimB}/adjudication`).set("Authorization",`Bearer ${tokenForTenantA()}`).send({decision:"approved",note:"Approved after independent review",expectedVersion:1,lineDecisions:[{lineId:"line-1",approvedAmount:"100.00",rationale:"Evidence supports full replacement"}]});
+    expect(attempt.status).toBe(404);
+    expect((await Claim.findById(claimB).lean())?.status).toBe("submitted");
+    expect(await ClaimEvent.countDocuments({organizationId:ids.orgA,claimId:claimB})).toBe(0);
+    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"warranty.claim_approved"})).toBe(0);
+  });
+
   it("allows the same employee code in separate tenants while preserving tenant-local uniqueness",async()=>{
     const duplicateWithinTenant=await Technician.create({
       organizationId:ids.orgA,employeeCode:"A-UNIQUE",firstName:"First",lastName:"Record"
