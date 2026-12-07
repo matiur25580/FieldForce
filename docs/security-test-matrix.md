@@ -16,11 +16,11 @@ This matrix separates automated evidence from checks that still require broader 
 | Warranty claims | `server/src/warranty-claims.test.ts` | Claim lifecycle, warranty period, independent review and evidence reference constraints |
 | Warranty aging/recovery | `server/src/warranty-claim-aging.test.ts`, `server/src/warranty-recovery.test.ts` | Aging/recovery calculations, minor-unit money handling, line-level approval bounds, receipt caps and currency separation |
 | Mock-backed route security | `server/src/security.test.ts`, `server/src/app.test.ts`, `server/src/tenant-isolation.integration.test.ts` | Credential primitives, anonymous-route rejection, token-derived filters, forged tenant input rejection, membership/user revalidation and technician-create role matrix |
-| Real database tenant isolation | `server/src/tenant-isolation.database.test.ts` | Two actual organizations and memberships in MongoDB; cross-tenant list isolation, guessed-ID update denial, forged tenant create, foreign-territory assignment denial, and tenant-scoped unique employee codes |
+| Real database tenant isolation | `server/src/tenant-isolation.database.test.ts` | Two actual organizations and memberships in MongoDB; Workforce technician list/update/create/territory isolation; Operations work-order list/status isolation; Inventory part list/adjustment isolation; Quality inspection list/create isolation; Warranty claim list/adjudication isolation; persisted-state, movement/event and audit-side-effect checks; tenant-scoped unique employee codes |
 
 ## Database-backed security evidence
 
-`server/src/tenant-isolation.database.test.ts` connects to a disposable MongoDB database, creates two independent organizations/users/memberships and real tenant-owned records, then exercises the Express HTTP routes with signed access tokens. It verifies persisted data and audit side effects rather than asserting only mocked model arguments.
+`server/src/tenant-isolation.database.test.ts` connects to a disposable MongoDB database, creates two independent organizations/users/memberships and real tenant-owned records, then exercises the Express HTTP routes with signed access tokens. Coverage includes Workforce, Operations, Inventory, Quality and Warranty representative list/write paths. It verifies persisted data and audit, stock-movement and claim-event side effects rather than asserting only mocked model arguments.
 
 CI provisions an isolated MongoDB service and supplies `MONGODB_TEST_URI`. For local runs, start a disposable MongoDB instance and run:
 
@@ -34,7 +34,7 @@ Do not point this variable at a production or shared database: the suite drops i
 
 | Priority | Scenario | Expected invariant | Status |
 |---|---|---|---|
-| P0 | Tenant A reads or updates Tenant B records through operations, inventory, quality and warranty routes | Every lookup/update predicate is tenant-bound; no cross-tenant data or side effects | Workforce HTTP routes have real two-tenant database coverage; extend real fixtures across remaining domains |
+| P0 | Tenant A reads or updates Tenant B records through operations, inventory, quality and warranty routes | Every lookup/update predicate is tenant-bound; no cross-tenant data or side effects | Representative real MongoDB HTTP tests now cover work-order status, inventory adjustment, quality inspection creation and warranty adjudication; full route-by-route matrix and additional resource types remain outstanding |
 | P0 | Forged organizationId on all create/update routes | Server derives tenant exclusively from verified membership/token | Workforce create and list query covered; extend across remaining create/update routes |
 | P0 | Disabled user, suspended membership or suspended organization | Request denied before protected handler | Mock-backed tests cover disabled user and suspended membership; add real DB revocation matrix |
 | P0 | Role outside allow-list mutates each sensitive resource | HTTP 403; no mutation | Mock-backed seven-role matrix covers technician creation; extend DB-backed matrix to sensitive routes |
