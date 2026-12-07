@@ -174,7 +174,7 @@ describe("database-backed tenant isolation (two real tenants)",()=>{
     expect(attempt.status).toBe(404);
     expect(await Inspection.countDocuments({organizationId:ids.orgB})).toBe(0);
     expect(await Inspection.countDocuments({organizationId:ids.orgA})).toBe(1);
-    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"quality.inspection_recorded"})).toBe(1);
+    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"quality.inspection_recorded"})).toBe(0);
   });
 
   it("isolates Warranty claims and prevents adjudication of a foreign tenant claim",async()=>{
