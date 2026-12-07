@@ -131,7 +131,8 @@ describe("database-backed tenant isolation (two real tenants)",()=>{
     expect(list.body.items.map((x:any)=>x.number)).toEqual(["WO-A-OPS"]);
     const attempt=await request(app).patch(`/api/v1/operations/work-orders/${workB}/status`).set("Authorization",`Bearer ${tokenForTenantA()}`).send({status:"scheduled"});
     expect(attempt.status).toBe(404);
-    expect((await WorkOrder.findById(workB).lean())?.status).toBe("draft");
+    const persistedWorkOrder:any=await WorkOrder.findById(workB).lean();
+    expect(persistedWorkOrder?.status).toBe("draft");
     expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"work_order.status_changed"})).toBe(0);
   });
 
@@ -148,7 +149,8 @@ describe("database-backed tenant isolation (two real tenants)",()=>{
     expect(list.body.items.map((x:any)=>x.sku)).toEqual(["A-FILTER"]);
     const attempt=await request(app).post(`/api/v1/operations/inventory/parts/${partB}/adjustments`).set("Authorization",`Bearer ${tokenForTenantA()}`).send({quantityDelta:-5,reason:"Cross tenant tampering"});
     expect(attempt.status).toBe(404);
-    expect((await Part.findById(partB).lean())?.onHand).toBe(27);
+    const persistedPart:any=await Part.findById(partB).lean();
+    expect(persistedPart?.onHand).toBe(27);
     expect(await Movement.countDocuments({organizationId:ids.orgA})).toBe(0);
     expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"inventory.stock_adjusted"})).toBe(0);
   });
@@ -191,7 +193,8 @@ describe("database-backed tenant isolation (two real tenants)",()=>{
     expect(String(list.body.items[0]._id)).toBe(String(claimA));
     const attempt=await request(app).post(`/api/v1/operations/warranty-claims/${claimB}/adjudication`).set("Authorization",`Bearer ${tokenForTenantA()}`).send({decision:"approved",note:"Approved after independent review",expectedVersion:1,lineDecisions:[{lineId:"line-1",approvedAmount:"100.00",rationale:"Evidence supports full replacement"}]});
     expect(attempt.status).toBe(404);
-    expect((await Claim.findById(claimB).lean())?.status).toBe("submitted");
+    const persistedClaim:any=await Claim.findById(claimB).lean();
+    expect(persistedClaim?.status).toBe("submitted");
     expect(await ClaimEvent.countDocuments({organizationId:ids.orgA,claimId:claimB})).toBe(0);
     expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"warranty.claim_approved"})).toBe(0);
   });
