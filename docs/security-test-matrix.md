@@ -15,7 +15,7 @@ This matrix separates existing automated evidence from checks that still require
 | Quality and closeout | `server/src/quality-closeout.test.ts` | Inspection and closeout rules |
 | Warranty claims | `server/src/warranty-claims.test.ts` | Claim lifecycle, warranty period, independent review and evidence reference constraints |
 | Warranty aging/recovery | `server/src/warranty-claim-aging.test.ts`, `server/src/warranty-recovery.test.ts` | Aging/recovery calculations, minor-unit money handling, line-level approval bounds, receipt caps and currency separation |
-| Route security | `server/src/security.test.ts`, `server/src/app.test.ts` | Credential primitives and unauthenticated access behavior |
+| Route security | `server/src/security.test.ts`, `server/src/app.test.ts`, `server/src/tenant-isolation.integration.test.ts` | Credential primitives, anonymous-route rejection, authenticated tenant filter enforcement, forged tenant input rejection, membership/user revalidation and technician-create role matrix |
 
 ## Cross-router authentication regression
 
@@ -25,11 +25,11 @@ This matrix separates existing automated evidence from checks that still require
 
 | Priority | Scenario | Expected invariant | Status |
 |---|---|---|---|
-| P0 | Tenant A reads Tenant B resource by ID | No cross-tenant disclosure; not-found/denied response | Needs dedicated two-tenant integration fixture |
-| P0 | Tenant A updates Tenant B resource | No mutation; tenant predicate enforced | Needs dedicated two-tenant integration fixture |
-| P0 | User submits forged organizationId in body/query | Server derives tenant exclusively from verified membership/token | Route-level design exists; broaden adversarial integration coverage |
-| P0 | Inactive user/org/membership uses otherwise valid token | Request denied | Middleware implements revalidation; add explicit integration tests |
-| P0 | Role outside allow-list mutates restricted resource | HTTP 403; no state change | Add table-driven role matrix tests |
+| P0 | Tenant A reads tenant-scoped technician list while forging organizationId in query | Query and count filters must use token organization, not caller input | HTTP route test asserts tenant filter using model doubles; real two-tenant database fixture remains outstanding |
+| P0 | Tenant A updates a resource ID belonging to Tenant B | Update predicate includes token organization; no audit/write occurs when no tenant-matched record exists | HTTP route test asserts tenant predicate and 404 using model doubles; real two-tenant database fixture remains outstanding |
+| P0 | User submits forged organizationId in body/query | Server derives tenant exclusively from verified membership/token | HTTP tests cover technician create body and list query; extend across remaining create/update routes |
+| P0 | Disabled user or suspended membership uses otherwise valid token | Request denied before protected handler | HTTP tests cover disabled user and suspended membership; suspended organization case remains outstanding |
+| P0 | Role outside allow-list mutates restricted resource | HTTP 403; no mutation | HTTP table-driven test covers all seven roles for technician creation; extend matrix to other sensitive write routes |
 | P0 | Technician accesses unassigned work order | HTTP 403; no data leakage | Route guard exists; add two-technician integration fixture |
 | P1 | Concurrent work-order/claim state transition | One valid transition; stale update rejected | Expand optimistic concurrency integration tests |
 | P1 | Duplicate receipt external reference | Unique tenant constraint rejects duplicate | Add duplicate/concurrent write test on replica-set CI service |
