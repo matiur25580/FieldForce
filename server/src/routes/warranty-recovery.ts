@@ -6,7 +6,7 @@ import {AppError} from "../middleware/errors.js";
 import {AuditEvent} from "../models/AuditEvent.js";
 import {canAcceptRecoveryReceipt,classifyAdjudication,parseMoneyToMinorUnits,validateLineDecisions} from "../warranty-recovery.js";
 const router=Router();router.use(authenticate);
-const oid=z.string().regex(/^[a-f\\d]{24}$/i),id=(v:string)=>new mongoose.Types.ObjectId(v),param=(v:string|string[]|undefined)=>Array.isArray(v)?(v[0]??""):(v??"");
+const oid=z.string().regex(/^[a-f\d]{24}$/i),id=(v:string)=>new mongoose.Types.ObjectId(v),param=(v:string|string[]|undefined)=>Array.isArray(v)?(v[0]??""):(v??"");
 const model=(n:string,s:Schema)=>(mongoose.models[n] as mongoose.Model<any>|undefined)??mongoose.model<any>(n,s);
 const Claim=mongoose.model("FF_WarrantyClaim") as mongoose.Model<any>;
 const ClaimEvent=mongoose.model("FF_WarrantyClaimEvent") as mongoose.Model<any>;
