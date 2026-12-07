@@ -94,7 +94,7 @@ describe("database-backed tenant isolation (two real tenants)",()=>{
   it("persists a create under Tenant A even when the request body forges Tenant B",async()=>{
     const response=await request(app)
       .post("/api/v1/workforce/technicians")
-      .set("Authorization",`Bearer ${tokenForTenantA("workforce_manager")}`)
+      .set("Authorization",`Bearer ${tokenForTenantA()}`)
       .send({organizationId:String(ids.orgB),employeeCode:"A-NEW",firstName:"Sara",lastName:"Amin"});
 
     expect(response.status).toBe(201);
