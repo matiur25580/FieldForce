@@ -83,6 +83,9 @@ FieldForce supports field service organizations, dispatchers, workforce managers
 ## Architecture and quality
 React/TypeScript/Vite, Express/TypeScript and MongoDB/Mongoose with Zod validation, hashed refresh-session digests and tenant-aware authorization. Preserve server-derived tenant scope, guarded workflow transitions, independent approvals and append-only audit events. Run typecheck, tests and build; verify CI independently.
 
+- [Versioned API route reference](docs/api-reference.md) — implemented v1 routes, access roles, request conventions and integration boundaries.
+- [Security and regression test matrix](docs/security-test-matrix.md) — current automated test evidence and prioritized coverage gaps.
+
 ## Privacy and operational boundaries
 No GPS tracking or live technician telemetry is collected unless a separately documented integration is implemented. Performance metrics are calculated from recorded assignments/time entries, not objective employee rankings. Evidence references are not file uploads; external messaging and customer acceptance integrations are not implied. Apply least privilege, secure cookies, TLS, managed secrets, backups and independent security review before production.
 
