@@ -13,7 +13,7 @@ This matrix separates existing automated evidence from checks that still require
 | Operations behavior | `server/src/operations.test.ts` | Operations route/domain behavior (see test source for exact fixtures) |
 | Inventory and maintenance | `server/src/inventory-maintenance.test.ts` | Stock and maintenance domain behavior |
 | Quality and closeout | `server/src/quality-closeout.test.ts` | Inspection and closeout rules |
-| Warranty claims | `server/src/warranty-claims.test.ts`, `server/src/warranty-claims.test.ts` | Claim lifecycle, warranty period, independent review and evidence reference constraints |
+| Warranty claims | `server/src/warranty-claims.test.ts` | Claim lifecycle, warranty period, independent review and evidence reference constraints |
 | Warranty aging/recovery | `server/src/warranty-claim-aging.test.ts`, `server/src/warranty-recovery.test.ts` | Aging/recovery calculations, minor-unit money handling, line-level approval bounds, receipt caps and currency separation |
 | Route security | `server/src/security.test.ts`, `server/src/app.test.ts` | Credential primitives and unauthenticated access behavior |
 
