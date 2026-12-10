@@ -225,6 +225,54 @@ describe("database-backed tenant isolation (two real tenants)",()=>{
     expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"inventory.stock_adjusted",resourceId:partId})).toBe(1);
   });
 
+  it("commits equipment maintenance, asset schedule and audit lifecycle together",async()=>{
+    const Equipment=mongoose.model("FF_Equipment") as mongoose.Model<any>;
+    const Maintenance=mongoose.model("FF_EquipmentMaintenance") as mongoose.Model<any>;
+    const auth={Authorization:`Bearer ${tokenForTenantA()}`};
+    const equipment=await Equipment.create({organizationId:ids.orgA,assetCode:"EQ-TXN-01",name:"Field compressor",status:"available"});
+    const dueAt=new Date("2027-02-15T10:00:00.000Z");
+    const scheduled=await request(app).post(`/api/v1/operations/equipment/${equipment._id}/maintenance`).set(auth).send({
+      kind:"corrective",title:"Compressor inspection",description:"Inspect pressure control assembly",priority:"high",dueAt:dueAt.toISOString()
+    });
+    expect(scheduled.status).toBe(201);
+    const maintenanceId=String(scheduled.body.item._id);
+    expect(await Maintenance.countDocuments({_id:maintenanceId,organizationId:ids.orgA,status:"scheduled"})).toBe(1);
+    let asset:any=await Equipment.findById(equipment._id).lean();
+    expect(asset.status).toBe("maintenance");
+    expect(new Date(asset.nextMaintenanceAt).toISOString()).toBe(dueAt.toISOString());
+    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"equipment.maintenance_scheduled",resourceId:maintenanceId})).toBe(1);
+
+    const started=await request(app).patch(`/api/v1/operations/equipment/maintenance/${maintenanceId}/status`).set(auth).send({status:"in_progress"});
+    expect(started.status).toBe(200);
+    const incomplete=await request(app).patch(`/api/v1/operations/equipment/maintenance/${maintenanceId}/status`).set(auth).send({status:"completed"});
+    expect(incomplete.status).toBe(400);
+    expect(await Maintenance.countDocuments({_id:maintenanceId,status:"in_progress"})).toBe(1);
+    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"equipment.maintenance_status_changed",resourceId:maintenanceId})).toBe(1);
+
+    const completed=await request(app).patch(`/api/v1/operations/equipment/maintenance/${maintenanceId}/status`).set(auth).send({status:"completed",completionNote:"Pressure control inspected and calibrated"});
+    expect(completed.status).toBe(200);
+    expect(await Maintenance.countDocuments({_id:maintenanceId,status:"completed"})).toBe(1);
+    asset=await Equipment.findById(equipment._id).lean();
+    expect(asset.status).toBe("available");
+    expect(asset.nextMaintenanceAt).toBeNull();
+    expect(asset.lastMaintenanceAt).not.toBeNull();
+    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"equipment.maintenance_status_changed",resourceId:maintenanceId})).toBe(2);
+  });
+
+  it("does not expose or mutate another tenant equipment maintenance record",async()=>{
+    const Equipment=mongoose.model("FF_Equipment") as mongoose.Model<any>;
+    const Maintenance=mongoose.model("FF_EquipmentMaintenance") as mongoose.Model<any>;
+    const equipment=await Equipment.create({organizationId:ids.orgB,assetCode:"EQ-B-PRIVATE",name:"Tenant B generator",status:"available"});
+    const response=await request(app).post(`/api/v1/operations/equipment/${equipment._id}/maintenance`).set("Authorization",`Bearer ${tokenForTenantA()}`).send({
+      kind:"corrective",title:"Foreign asset repair",dueAt:new Date("2027-03-01T00:00:00.000Z").toISOString()
+    });
+    expect(response.status).toBe(404);
+    expect(await Maintenance.countDocuments({organizationId:ids.orgB,equipmentId:equipment._id})).toBe(0);
+    const unchanged:any=await Equipment.findById(equipment._id).lean();
+    expect(unchanged.status).toBe("available");
+    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"equipment.maintenance_scheduled"})).toBe(0);
+  });
+
   it("allows the same employee code in separate tenants while preserving tenant-local uniqueness",async()=>{
     const duplicateWithinTenant=await Technician.create({
       organizationId:ids.orgA,employeeCode:"A-UNIQUE",firstName:"First",lastName:"Record"
