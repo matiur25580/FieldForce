@@ -58,5 +58,5 @@ M2 is a portfolio-grade implementation baseline, not a certification or claim of
 - CI uses `npm ci` rather than mutating dependency resolution with `npm install`.
 - CI enforces `npm audit --audit-level=high`; high and critical advisories block validation.
 - Dependabot checks npm workspace dependencies and GitHub Actions updates weekly.
-- Pull requests run dependency review with high-severity findings blocked, and CodeQL analyzes JavaScript/TypeScript on pull requests, main pushes and a weekly schedule.
+- CodeQL analyzes JavaScript/TypeScript on pull requests, main pushes and a weekly schedule. GitHub's Dependency Review action is not enabled because this repository's dependency graph is currently disabled; npm audit remains the active blocking dependency gate.
 - Keep dependency upgrades reviewable and test the complete workspace after major-version changes. An audit pass is a point-in-time signal, not a substitute for ongoing patching or security review.
