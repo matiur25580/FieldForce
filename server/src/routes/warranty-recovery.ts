@@ -1,3 +1,4 @@
+import {rateLimit} from "express-rate-limit";
 import {Router} from "express";
 import mongoose,{Schema} from "mongoose";
 import {z} from "zod";
@@ -5,7 +6,8 @@ import {authenticate,allowRoles} from "../middleware/auth.js";
 import {AppError} from "../middleware/errors.js";
 import {AuditEvent} from "../models/AuditEvent.js";
 import {canAcceptRecoveryReceipt,classifyAdjudication,parseMoneyToMinorUnits,validateLineDecisions} from "../warranty-recovery.js";
-const router=Router();router.use(authenticate);
+const router=Router();router.use(rateLimit({windowMs:60_000,limit:180,standardHeaders:true,legacyHeaders:false,message:{error:{code:"RATE_LIMITED",message:"Too many API requests. Retry shortly."}}}));
+router.use(authenticate);
 const oid=z.string().regex(/^[a-f\d]{24}$/i),id=(v:string)=>new mongoose.Types.ObjectId(v),param=(v:string|string[]|undefined)=>Array.isArray(v)?(v[0]??""):(v??"");
 const model=(n:string,s:Schema):any=>(mongoose.models[n] as any)??mongoose.model(n,s);
 const Claim=mongoose.model("FF_WarrantyClaim") as any;
