@@ -7,9 +7,9 @@ import {AuditEvent} from "../models/AuditEvent.js";
 import {canAcceptRecoveryReceipt,classifyAdjudication,parseMoneyToMinorUnits,validateLineDecisions} from "../warranty-recovery.js";
 const router=Router();router.use(authenticate);
 const oid=z.string().regex(/^[a-f\d]{24}$/i),id=(v:string)=>new mongoose.Types.ObjectId(v),param=(v:string|string[]|undefined)=>Array.isArray(v)?(v[0]??""):(v??"");
-const model=(n:string,s:Schema)=>(mongoose.models[n] as mongoose.Model<any>|undefined)??mongoose.model<any>(n,s);
-const Claim=mongoose.model("FF_WarrantyClaim") as mongoose.Model<any>;
-const ClaimEvent=mongoose.model("FF_WarrantyClaimEvent") as mongoose.Model<any>;
+const model=(n:string,s:Schema):any=>(mongoose.models[n] as any)??mongoose.model(n,s);
+const Claim=mongoose.model("FF_WarrantyClaim") as any;
+const ClaimEvent=mongoose.model("FF_WarrantyClaimEvent") as any;
 const Receivable=model("FF_WarrantyRecoveryReceivable",new Schema({
  organizationId:{type:Schema.Types.ObjectId,required:true,immutable:true,index:true},claimId:{type:Schema.Types.ObjectId,required:true,immutable:true},claimNumber:{type:String,required:true,immutable:true},workOrderNumber:{type:String,required:true,immutable:true},currency:{type:String,required:true,immutable:true,match:/^[A-Z]{3}$/},
  approvedAmountMinor:{type:Number,required:true,min:1},receivedAmountMinor:{type:Number,required:true,min:0,default:0},status:{type:String,enum:["open","partially_recovered","recovered"],default:"open"},version:{type:Number,required:true,default:1,min:1},approvedAt:{type:Date,required:true,immutable:true},approvedBy:{type:Schema.Types.ObjectId,required:true,immutable:true}
