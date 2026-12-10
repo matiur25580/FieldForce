@@ -35,7 +35,8 @@ M2 is a portfolio-grade implementation baseline, not a certification or claim of
 - Stock decreases use a conditional atomic update that requires sufficient on-hand quantity; negative balances are rejected. Technician issues require an active technician record assigned to the active work order.
 - Movement and maintenance history records carry immutable tenant, actor, resource, timestamp and transition/quantity fields.
 - Maintenance transitions are constrained; completion requires a substantive note. Evidence is reference metadata only.
-- Balance and movement writes are not transactionally coupled in this iteration. Reconciliation/transactional outbox hardening is required before critical production inventory use.
+- Part creation, stock adjustments and work-order part issuance transactionally couple stock balances, immutable movement records and audit events; a failed operation cannot leave a partial stock history.
+- Maintenance scheduling and status transitions transactionally couple maintenance records, equipment status/dates and audit events. Completion requires a substantive note, and stale concurrent transitions are rejected.
 
 
 ## M13 warranty adjudication and recovery controls
@@ -50,3 +51,12 @@ M2 is a portfolio-grade implementation baseline, not a certification or claim of
 - Receivable balances use optimistic version checks and conditional updates; receipts cannot exceed outstanding approved amounts. Organization-scoped unique references prevent duplicate receipt capture.
 - Claim decision, claim event, receivable and audit event are transactionally committed. Receipt balance, receipt, receipt event and audit event are transactionally committed. MongoDB must run as a replica set or sharded cluster for these workflows.
 - Recovery receipts are accounting evidence records only; there is no payment processing, ledger posting, external insurer integration or binary evidence upload.
+
+
+## Dependency and build integrity
+- The npm workspaces repository commits one root `package-lock.json`; workspace dependencies are resolved and pinned together.
+- CI uses `npm ci` rather than mutating dependency resolution with `npm install`.
+- CI enforces `npm audit --audit-level=high`; high and critical advisories block validation.
+- Dependabot checks npm workspace dependencies and GitHub Actions updates weekly.
+- Pull requests run dependency review with high-severity findings blocked, and CodeQL analyzes JavaScript/TypeScript on pull requests, main pushes and a weekly schedule.
+- Keep dependency upgrades reviewable and test the complete workspace after major-version changes. An audit pass is a point-in-time signal, not a substitute for ongoing patching or security review.
