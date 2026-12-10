@@ -4,7 +4,7 @@
 - Passwords are hashed with Node.js scrypt using a per-password random salt; plaintext passwords are never persisted.
 - Access tokens are HMAC-SHA256 signed, expire after 15 minutes and are verified on every protected request.
 - Refresh tokens are cryptographically random, stored only as SHA-256 digests, rotated atomically and delivered in an HttpOnly, SameSite=Lax cookie scoped to the auth API. Logout revokes the active refresh session.
-- Authentication endpoints have an in-process rate limit. Production must use a shared rate-limit store across multiple API instances.
+- Authentication endpoints are limited to 20 attempts per 15 minutes per IP. Authenticated workforce, operations, inventory, maintenance, quality and warranty API routers apply a 180-request-per-minute per-IP limit. The current express-rate-limit store is in-process; production must use a shared store across multiple API instances.
 - Set a unique AUTH_TOKEN_SECRET (at least 32 characters) in every non-development environment. Startup rejects the development placeholder in production.
 - The first organization creator receives the owner role. Login currently selects the first active organization membership; organization switching/invitations are future work.
 
