@@ -65,7 +65,7 @@ router.get("/warranty-claims/:id/events",allowRoles("owner","admin","dispatcher"
  const claim=await WarrantyClaim.findOne({_id:id(param(req.params.id)),organizationId:id(req.auth!.org)}).select("_id");if(!claim)throw new AppError(404,"CLAIM_NOT_FOUND","Warranty claim was not found");
  const items=await WarrantyClaimEvent.find({organizationId:id(req.auth!.org),claimId:claim._id}).sort({sequence:1}).populate("actorId","name email").lean();res.json({items});
  }catch(e){next(e);}});
-router.post("/service-closeouts/:id/warranty-claims",allowRoles("owner","admin","dispatcher","workforce_manager","supervisor"),async(req,res,next)=>{try{
+router.post("/service-closeouts/:id/warranty-claims",rateLimit({windowMs:60_000,limit:60,standardHeaders:true,legacyHeaders:false,message:{error:{code:"RATE_LIMITED",message:"Too many requests. Retry shortly."}}}),allowRoles("owner","admin","dispatcher","workforce_manager","supervisor"),async(req,res,next)=>{try{
  if(!oid.safeParse(param(req.params.id)).success)throw new AppError(400,"INVALID_ID","Service closeout id is invalid");
  const p=z.object({title:z.string().trim().min(5).max(160),description:z.string().trim().min(20).max(3000),reportedAt:z.coerce.date(),currency:z.string().trim().regex(/^[A-Za-z]{3}$/),lineItems:z.array(z.object({description:z.string().trim().min(3).max(300),claimedAmount:z.string().trim().min(1).max(20)})).min(1).max(30),evidenceReferences:z.array(claimEvidence).min(1).max(10)}).parse(req.body);
  const normalizedLines=p.lineItems.map(x=>({lineId:new mongoose.Types.ObjectId().toString(),description:x.description,claimedAmountMinor:parseMoneyToMinorUnits(x.claimedAmount)}));
