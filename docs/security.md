@@ -11,7 +11,7 @@
 ## Tenant isolation and authorization
 - Tenant context comes exclusively from a signed access-token claim; request body, query and route organization IDs are never trusted.
 - Every authenticated request revalidates active user, organization and membership records.
-- Technician and territory queries, updates and unique indexes are scoped by organizationId.
+- Technician and territory queries, updates and unique indexes are scoped by organizationId. Workforce free-text search uses validated literal equality filters rather than compiling user input into database regular expressions.
 - Owner, admin and workforce_manager can create/update workforce and territory records. Other authenticated roles have read access only to these registries.
 - Audit events are append-only at the API boundary for identity and workforce mutations.
 
