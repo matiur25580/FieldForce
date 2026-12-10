@@ -59,7 +59,7 @@ router.get("/warranty-recovery/receivables",allowRoles("owner","admin","workforc
  res.json({items,page:q.page,limit:q.limit,total,pages:Math.ceil(total/q.limit)});
  }catch(e){next(e);}});
 router.get("/warranty-recovery/reconciliation",allowRoles("owner","admin","workforce_manager","supervisor"),async(req,res,next)=>{try{
- const rows=await Receivable.aggregate([{$match:{organizationId:id(req.auth!.org)}},{$group:{_id:"$currency",receivables:{$sum:1},approvedMinor:{$sum:"$approvedAmountMinor"},receivedMinor:{$sum:"$receivedAmountMinor"},outstandingMinor:{$sum:{$subtract:["$approvedAmountMinor","$receivedAmountMinor"]}}}},{$sort:{_id:1}}]);
+ const rows:any[]=await Receivable.aggregate([{$match:{organizationId:id(req.auth!.org)}},{$group:{_id:"$currency",receivables:{$sum:1},approvedMinor:{$sum:"$approvedAmountMinor"},receivedMinor:{$sum:"$receivedAmountMinor"},outstandingMinor:{$sum:{$subtract:["$approvedAmountMinor","$receivedAmountMinor"]}}}},{$sort:{_id:1}}]);
  res.json({currencies:rows.map(x=>({currency:x._id,receivables:x.receivables,approvedMinor:x.approvedMinor,receivedMinor:x.receivedMinor,outstandingMinor:x.outstandingMinor}))});
  }catch(e){next(e);}});
 router.get("/warranty-recovery/receivables/:id/receipts",allowRoles("owner","admin","workforce_manager","supervisor"),async(req,res,next)=>{try{
