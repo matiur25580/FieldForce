@@ -199,6 +199,32 @@ describe("database-backed tenant isolation (two real tenants)",()=>{
     expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"warranty.claim_approved"})).toBe(0);
   });
 
+  it("commits inventory balance, immutable movement and audit records together",async()=>{
+    const Part=mongoose.model("FF_InventoryPart") as mongoose.Model<any>;
+    const Movement=mongoose.model("FF_StockMovement") as mongoose.Model<any>;
+    const auth={Authorization:`Bearer ${tokenForTenantA()}`};
+    const created=await request(app).post("/api/v1/operations/inventory/parts").set(auth).send({
+      sku:"TXN-FILTER",name:"Transactional filter",openingQuantity:10,reorderPoint:2
+    });
+    expect(created.status).toBe(201);
+    const partId=String(created.body.item._id);
+    expect(await Part.countDocuments({_id:partId,organizationId:ids.orgA,onHand:10})).toBe(1);
+    expect(await Movement.countDocuments({organizationId:ids.orgA,partId,kind:"receipt",quantityDelta:10,balanceAfter:10})).toBe(1);
+    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"inventory.part_created",resourceId:partId})).toBe(1);
+
+    const invalid=await request(app).post(`/api/v1/operations/inventory/parts/${partId}/adjustments`).set(auth).send({quantityDelta:-11,reason:"Invalid stock decrease"});
+    expect(invalid.status).toBe(409);
+    expect(await Part.countDocuments({_id:partId,organizationId:ids.orgA,onHand:10})).toBe(1);
+    expect(await Movement.countDocuments({organizationId:ids.orgA,partId})).toBe(1);
+    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"inventory.stock_adjusted",resourceId:partId})).toBe(0);
+
+    const adjusted=await request(app).post(`/api/v1/operations/inventory/parts/${partId}/adjustments`).set(auth).send({quantityDelta:-3,reason:"Consumed during field repair"});
+    expect(adjusted.status).toBe(201);
+    expect(await Part.countDocuments({_id:partId,organizationId:ids.orgA,onHand:7})).toBe(1);
+    expect(await Movement.countDocuments({organizationId:ids.orgA,partId,kind:"adjustment",quantityDelta:-3,balanceAfter:7})).toBe(1);
+    expect(await AuditEvent.countDocuments({organizationId:ids.orgA,action:"inventory.stock_adjusted",resourceId:partId})).toBe(1);
+  });
+
   it("allows the same employee code in separate tenants while preserving tenant-local uniqueness",async()=>{
     const duplicateWithinTenant=await Technician.create({
       organizationId:ids.orgA,employeeCode:"A-UNIQUE",firstName:"First",lastName:"Record"
