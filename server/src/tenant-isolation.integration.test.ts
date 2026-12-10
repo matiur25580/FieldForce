@@ -87,7 +87,8 @@ describe("authenticated tenant and role boundaries (HTTP)",()=>{
     expect(response.status).toBe(404);
     expect(response.body).toMatchObject({error:{code:"TECHNICIAN_NOT_FOUND"}});
     expect(mocks.technicianFindOne).toHaveBeenCalledTimes(1);
-    const tenantFilter=mocks.technicianFindOne.mock.calls[0][0];
+    const tenantFilter=mocks.technicianFindOne.mock.calls[0]?.[0];
+    expect(tenantFilter).toBeDefined();
     expect(String(tenantFilter._id)).toBe(TECHNICIAN_B);
     expect(tenantFilter.organizationId).toBe(ORG_A);
     expect(mocks.auditCreate).not.toHaveBeenCalled();
