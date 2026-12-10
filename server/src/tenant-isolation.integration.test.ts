@@ -8,7 +8,7 @@ const mocks=vi.hoisted(()=>({
   technicianFind:vi.fn(),
   technicianCountDocuments:vi.fn(),
   technicianCreate:vi.fn(),
-  technicianFindOneAndUpdate:vi.fn(),
+  technicianFindOne:vi.fn(),
   territoryExists:vi.fn(),
   auditCreate:vi.fn()
 }));
@@ -20,7 +20,7 @@ vi.mock("./models/Technician.js",()=>({Technician:{
   find:mocks.technicianFind,
   countDocuments:mocks.technicianCountDocuments,
   create:mocks.technicianCreate,
-  findOneAndUpdate:mocks.technicianFindOneAndUpdate
+  findOne:mocks.technicianFindOne
 }}));
 vi.mock("./models/Territory.js",()=>({Territory:{exists:mocks.territoryExists}}));
 vi.mock("./models/AuditEvent.js",()=>({AuditEvent:{create:mocks.auditCreate}}));
@@ -77,8 +77,7 @@ describe("authenticated tenant and role boundaries (HTTP)",()=>{
 
   it("does not update a resource belonging to another tenant",async()=>{
     const token=authenticateAs("owner");
-    const updateQuery={populate:vi.fn().mockResolvedValue(null)};
-    mocks.technicianFindOneAndUpdate.mockReturnValue(updateQuery);
+    mocks.technicianFindOne.mockResolvedValue(null);
 
     const response=await request(app)
       .patch(`/api/v1/workforce/technicians/${TECHNICIAN_B}`)
@@ -87,11 +86,11 @@ describe("authenticated tenant and role boundaries (HTTP)",()=>{
 
     expect(response.status).toBe(404);
     expect(response.body).toMatchObject({error:{code:"TECHNICIAN_NOT_FOUND"}});
-    expect(mocks.technicianFindOneAndUpdate).toHaveBeenCalledWith(
-      {_id:TECHNICIAN_B,organizationId:ORG_A},
-      {$set:{firstName:"Unauthorized change"}},
-      {new:true,runValidators:true}
-    );
+    expect(mocks.technicianFindOne).toHaveBeenCalledTimes(1);
+    const tenantFilter=mocks.technicianFindOne.mock.calls[0]?.[0];
+    expect(tenantFilter).toBeDefined();
+    expect(String(tenantFilter._id)).toBe(TECHNICIAN_B);
+    expect(tenantFilter.organizationId).toBe(ORG_A);
     expect(mocks.auditCreate).not.toHaveBeenCalled();
   });
 

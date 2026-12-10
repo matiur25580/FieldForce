@@ -57,14 +57,23 @@ Do not point this variable at a production or shared database: the suite drops i
 From the repository root:
 
 ```bash
-npm install
+npm ci
+npm run audit
 npm run typecheck
 npm test
 npm run build
 ```
 
-CI runs these four commands with Node.js 22 and a disposable MongoDB 7 service. Passing CI is a regression signal, not a security certification or proof of complete integration coverage.
+CI runs these commands with Node.js 22 and a disposable MongoDB 7 replica set: `npm ci`, `npm audit --audit-level=high`, typecheck, tests and production build. Passing CI is a regression signal, not a security certification or proof of complete integration coverage.
 
 ## Test data and safety
 
 Use synthetic organizations, users, technicians, territories, customers, work orders and evidence references. Never place real customer/employee information, production credentials or real evidence URLs in fixtures. The database-backed suite drops only its dedicated test database.
+
+
+## Supply-chain checks
+- `package-lock.json` is the root workspace lockfile and is required for CI installs.
+- CI uses `npm ci` and fails on high or critical npm advisories.
+- Dependabot proposes weekly npm and GitHub Actions updates.
+- GitHub Dependency Review is not enabled because repository dependency graph is disabled; npm audit is the active blocking dependency check.
+- CodeQL analyzes the JavaScript/TypeScript codebase on pull requests, main pushes and a weekly schedule.

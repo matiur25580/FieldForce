@@ -5,6 +5,9 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: fieldforce-ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -20,6 +23,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Enforce high and critical dependency audit
+        run: npm run audit
       - name: Start MongoDB replica set
         run: |
           docker run -d --name fieldforce-mongodb -p 27017:27017 mongo:7 mongod --replSet rs0 --bind_ip_all
@@ -34,7 +43,6 @@ jobs:
           done
           echo "MongoDB replica set did not become primary" >&2
           exit 1
-      - run: npm install
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

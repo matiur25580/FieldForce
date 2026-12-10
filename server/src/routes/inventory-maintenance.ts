@@ -1,3 +1,4 @@
+import {rateLimit} from "express-rate-limit";
 import {Router} from "express";
 import mongoose,{Schema} from "mongoose";
 import {z} from "zod";
@@ -6,10 +7,11 @@ import {AppError} from "../middleware/errors.js";
 import {AuditEvent} from "../models/AuditEvent.js";
 
 const router=Router();
+router.use(rateLimit({windowMs:60_000,limit:180,standardHeaders:true,legacyHeaders:false,message:{error:{code:"RATE_LIMITED",message:"Too many API requests. Retry shortly."}}}));
 router.use(authenticate);
 const oid=z.string().regex(/^[a-f\d]{24}$/i);
 const id=(value:string)=>new mongoose.Types.ObjectId(value);
-const getModel=(name:string,schema:Schema)=>(mongoose.models[name] as mongoose.Model<any>|undefined)??mongoose.model<any>(name,schema);
+const getModel=(name:string,schema:Schema):any=>(mongoose.models[name] as any)??mongoose.model(name,schema);
 const Part=getModel("FF_InventoryPart",new Schema({organizationId:{type:Schema.Types.ObjectId,required:true,index:true,immutable:true},sku:{type:String,required:true,trim:true,uppercase:true},name:{type:String,required:true,trim:true,maxlength:120},description:{type:String,default:"",maxlength:500},unit:{type:String,enum:["each","box","meter","liter","kg","set"],default:"each"},onHand:{type:Number,default:0,min:0},reorderPoint:{type:Number,default:0,min:0},status:{type:String,enum:["active","inactive"],default:"active"}},{timestamps:true}));
 Part.schema.index({organizationId:1,sku:1},{unique:true});
 Part.schema.index({organizationId:1,status:1,name:1});

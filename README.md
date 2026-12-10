@@ -51,7 +51,7 @@ Requirements: Node.js 22+, npm and MongoDB 7+.
 1. Copy .env.example to .env.
 2. Set AUTH_TOKEN_SECRET to a unique random secret of at least 32 characters before production.
 3. Start MongoDB locally or run docker compose up -d mongo.
-4. Run npm install and npm run dev.
+4. Run npm ci and npm run dev.
 
 Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
 
