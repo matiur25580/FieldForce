@@ -1,3 +1,4 @@
+import {rateLimit} from "express-rate-limit";
 import {Router} from "express";
 import mongoose,{Schema} from "mongoose";
 import {z} from "zod";
@@ -6,6 +7,7 @@ import {AppError} from "../middleware/errors.js";
 import {AuditEvent} from "../models/AuditEvent.js";
 
 const router=Router();
+router.use(rateLimit({windowMs:60_000,limit:180,standardHeaders:true,legacyHeaders:false,message:{error:{code:"RATE_LIMITED",message:"Too many API requests. Retry shortly."}}}));
 router.use(authenticate);
 const oid=z.string().regex(/^[a-f\d]{24}$/i);
 const id=(value:string)=>new mongoose.Types.ObjectId(value);
