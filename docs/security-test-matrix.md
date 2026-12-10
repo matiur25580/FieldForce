@@ -74,6 +74,6 @@ Use synthetic organizations, users, technicians, territories, customers, work or
 ## Supply-chain checks
 - `package-lock.json` is the root workspace lockfile and is required for CI installs.
 - CI uses `npm ci` and fails on high or critical npm advisories.
-- Dependency Review blocks high-severity changes in pull requests.
 - Dependabot proposes weekly npm and GitHub Actions updates.
+- GitHub Dependency Review is not enabled because repository dependency graph is disabled; npm audit is the active blocking dependency check.
 - CodeQL analyzes the JavaScript/TypeScript codebase on pull requests, main pushes and a weekly schedule.
