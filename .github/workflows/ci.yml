@@ -5,8 +5,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: fieldforce-ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
-  contents: write
+  contents: read
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -20,20 +23,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Bootstrap and persist workspace lockfile
-        if: ${{ !hashFiles('package-lock.json') }}
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit
-          npm audit fix --package-lock-only --ignore-scripts || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "build: add reproducible npm workspace lockfile"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          cache: npm
+          cache-dependency-path: package-lock.json
       - name: Install locked dependencies
         run: npm ci
       - name: Enforce high and critical dependency audit
-        run: npm audit --audit-level=high
+        run: npm run audit
       - name: Start MongoDB replica set
         run: |
           docker run -d --name fieldforce-mongodb -p 27017:27017 mongo:7 mongod --replSet rs0 --bind_ip_all
