@@ -19,7 +19,7 @@ jobs:
       MONGODB_TEST_URI: mongodb://127.0.0.1:27017/fieldforce_tenant_isolation_ci?replicaSet=rs0
       AUTH_TOKEN_SECRET: fieldforce-ci-only-secret-change-before-production-2026
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
